@@ -1,0 +1,30 @@
+== A. hog 120 s
+AI         pid 0      restarts 2    class clear     conf 1.00  infer 4 us  age -1 ms  fault none
+loop       1000 Hz prio 60  ticks 119758  jitter avg 10.09 us max 4529.00 us  work max 4180.2 us  overruns 102
+jitter histogram (us): <1:48353 <2:8603 <5:26283 <10:4721 <20:7598 <50:23029 <100:829 <200:69 <500:76 <1000:95 <5000:102 >=5000:0
+== B.
+name_open(vigil-perception): No such file or directory
+fault 'crash': detected in 4657.5 us, motor stopped/limited in 4702.3 us (perception_dead)
+[   489.810] vigild: launcher: perceptiond pid 5177360 killed by signal 11fault 'crash': detected in 4580.4 us, motor stopped/limited in 4590.1 us (perception_dead)
+fault 'crash': detected in 4209.3 us, motor stopped/limited in 4242.5 us (perception_dead)
+fault 'crash': detected in 4810.7 us, motor stopped/limited in 4856.6 us (perception_dead)
+fault 'crash': detected in 3793.5 us, motor stopped/limited in 3812.8 us (perception_dead)
+launcher: perceptiond pid 5357584 killed by signal 11[   515.931] vigild: fault 'crash': detected in 4400.9 us, motor stopped/limited in 4411.8 us (perception_dead)
+fault 'crash': detected in 4446.3 us, motor stopped/limited in 4468.8 us (perception_dead)
+fault 'crash': detected in 4200.3 us, motor stopped/limited in 4213.3 us (perception_dead)
+fault 'crash': detected in 4326.3 us, motor stopped/limited in 4336.9 us (perception_dead)
+fault 'kill': detected in 3701.4 us, motor stopped/limited in 3735.4 us (perception_dead)
+[   547.281] vigild: fault 'kill': detected in 5935.8 us, motor stopped/limited in 5948.0 us (perception_dead)
+launcher: perceptiond pid 5619748 killed by signal 9[   552.506] vigild: fault 'kill': detected in 3933.6 us, motor stopped/limited in 3964.9 us (perception_dead)
+[   557.735] vigild: fault 'kill': detected in 5674.8 us, motor stopped/limited in 5686.6 us (perception_dead)
+[   562.964] vigild: fault 'kill': detected in 5788.4 us, motor stopped/limited in 5848.0 us (perception_dead)
+[   568.190] vigild: launcher: perceptiond pid 5713956 killed by signal 9fault 'kill': detected in 3553.9 us, motor stopped/limited in 3568.4 us (perception_dead)
+fault 'kill': detected in 5681.9 us, motor stopped/limited in 5691.4 us (perception_dead)
+fault 'kill': detected in 5723.6 us, motor stopped/limited in 5734.4 us (perception_dead)
+[   583.875] vigild: fault 'kill': detected in 5678.9 us, motor stopped/limited in 5712.6 us (perception_dead)
+[   589.102] vigild: fault 'kill': detected in 5673.0 us, motor stopped/limited in 5733.7 us (perception_dead)
+[   594.408] vigild: fault 'garbage': detected in 84102.1 us, motor stopped/limited in 85743.7 us (invalid_output)
+[   602.977] vigild: fault 'hang': detected in 94041.3 us, motor stopped/limited in 94072.2 us (deadline_soft)
+[   610.499] vigild: fault 'slow': detected in 74577.4 us, motor stopped/limited in 84603.2 us (deadline_soft)
+state      NOMINAL     reason none             guardian engaged
+DONE

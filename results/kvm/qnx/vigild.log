@@ -1,0 +1,395 @@
+[    59.823] vigild: [    59.824] vigild: connected to /dev/vigil/motor0[launc    her: pe59rceptiond start.ed, pid 4706340
+[    59.826] 825vigild: 
+connected] to  /dev/vigil/sonar0
+[    59.826] vigild:perceptiond supervising at 1000 Hz, p:rio ritcy 60, /dev/namoe/lnocal/vigil
+nected to vigild
+[    59.827] perceptiond: sandbox: 8 abilities denied and locked
+[    59.828] perceptiond: running at 20 Hz, priority 10, boot id 3dc081f1
+[    59.876] vigild: perceptiond pid 4706340 connected (scoid 65537)
+[    59.878] vigild: state BOOT -> RECOVERING (startup)
+[    60.879] vigild: state RECOVERING -> NOMINAL (recovered)
+[   201.097] vigild: state NOMINAL -> DEGRADED (deadline_soft)
+[   201.227] vigild: state DEGRADED -> SAFE_STOP (deadline_hard)
+[   202.477] vigild: perceptiond pid 4706340 silent for 1501 ms -> SIGKILL
+[   321.000] vigild: [   321.000] vigild: kernel: perceptiond (pid 4706340) disconnected -> SAFE_STOPlauncher: perceptiond pid 4706340 killed by signal 9
+
+[   321.304] vigild: launcher: perceptiond started, pid 4861968
+[   321.305] perceptiond: connected to vigild
+[   321.307] perceptiond: sandbox: 8 abilities denied and locked
+[   321.309] perceptiond: running at 20 Hz, priority 10, boot id ff5bca99
+[   321.356] vigild: perceptiond pid 4861968 connected (scoid 65537)
+[   322.358] vigild: state SAFE_STOP -> RECOVERING (recovered)
+[   323.359] vigild: state RECOVERING -> NOMINAL (recovered)
+[   358.277] vigild: state NOMINAL -> DEGRADED (deadline_soft)
+[   358.407] vigild: state DEGRADED -> SAFE_STOP (deadline_hard)
+[   359.657] vigild: perceptiond pid 4861968 silent for 1501 ms -> SIGKILL
+[   478.183] vigild: [   478.183] vigild: kernel: perceptiond (pid 4861968) disconnected -> SAFE_STOPlauncher: perceptiond pid 4861968 killed by signal 9
+
+[   478.486] vigild: launcher: perceptiond started, pid 5165072
+[   478.487] perceptiond: connected to vigild
+[   478.489] perceptiond: sandbox: 8 abilities denied and locked
+[   478.491] perceptiond: running at 20 Hz, priority 10, boot id b802a24d
+[   478.538] vigild: perceptiond pid 5165072 connected (scoid 65537)
+[   479.541] vigild: state SAFE_STOP -> RECOVERING (recovered)
+[   480.542] vigild: state RECOVERING -> NOMINAL (recovered)
+[   483.275] perceptiond: fault injection: crash
+[   483.277] vigild: kernel: perceptiond (pid 5165072) disconnected -> SAFE_STOP[   483.277] vigild: 
+launcher: perceptiond pid 5165072 killed by signal 11[   483.280] vigild: 
+fault 'crash': detected in 4657.5 us, motor stopped/limited in 4702.3 us (perception_dead)
+[   483.285] vigild: state NOMINAL -> SAFE_STOP (perception_dead)
+[   483.585] vigild: launcher: perceptiond started, pid 5177360
+[   483.587] perceptiond: connected to vigild
+[   483.589] perceptiond: sandbox: 8 abilities denied and locked
+[   483.591] perceptiond: running at 20 Hz, priority 10, boot id 9817ba75
+[   483.638] vigild: perceptiond pid 5177360 connected (scoid 65537)
+[   484.640] vigild: state SAFE_STOP -> RECOVERING (recovered)
+[   485.640] vigild: state RECOVERING -> NOMINAL (recovered)
+[   489.805] perceptiond: fault injection: crash
+[   489.807] vigild: kernel: perceptiond (pid 5177360) disconnected -> SAFE_STOP[   489.807] vigild: 
+[   489.810] vigild: launcher: perceptiond pid 5177360 killed by signal 11fault 'crash': detected in 4580.4 us, motor stopped/limited in 4590.1 us (perception_dead)
+
+[   489.815] vigild: state NOMINAL -> SAFE_STOP (perception_dead)
+[   490.118] vigild: launcher: perceptiond started, pid 5230608
+[   490.120] perceptiond: connected to vigild
+[   490.121] perceptiond: sandbox: 8 abilities denied and locked
+[   490.124] perceptiond: running at 20 Hz, priority 10, boot id cd787b0b
+[   490.170] vigild: perceptiond pid 5230608 connected (scoid 65537)
+[   491.173] vigild: state SAFE_STOP -> RECOVERING (recovered)
+[   492.173] vigild: state RECOVERING -> NOMINAL (recovered)
+[   496.338] perceptiond: fault injection: crash
+[   496.340] vigild: kernel: perceptiond (pid 5230608) disconnected -> SAFE_STOP[   496.340] vigild: 
+launcher: perceptiond pid 5230608 killed by signal 11[   496.342] vigild: 
+fault 'crash': detected in 4209.3 us, motor stopped/limited in 4242.5 us (perception_dead)
+[   496.347] vigild: state NOMINAL -> SAFE_STOP (perception_dead)
+[   496.646] vigild: launcher: perceptiond started, pid 5283856
+[   496.648] perceptiond: connected to vigild
+[   496.649] perceptiond: sandbox: 8 abilities denied and locked
+[   496.652] perceptiond: running at 20 Hz, priority 10, boot id 02947745
+[   496.698] vigild: perceptiond pid 5283856 connected (scoid 65537)
+[   497.701] vigild: state SAFE_STOP -> RECOVERING (recovered)
+[   498.701] vigild: state RECOVERING -> NOMINAL (recovered)
+[   502.868] perceptiond: fault injection: crash
+[   502.870] vigild: kernel: perceptiond (pid 5283856) disconnected -> SAFE_STOP[   502.870] vigild: 
+launcher: perceptiond pid 5283856 killed by signal 11[   502.873] vigild: 
+fault 'crash': detected in 4810.7 us, motor stopped/limited in 4856.6 us (perception_dead)
+[   502.879] vigild: state NOMINAL -> SAFE_STOP (perception_dead)
+[   503.178] vigild: launcher: perceptiond started, pid 5304336
+[   503.180] perceptiond: connected to vigild
+[   503.182] perceptiond: sandbox: 8 abilities denied and locked
+[   503.184] perceptiond: running at 20 Hz, priority 10, boot id d7ce5ef3
+[   503.231] vigild: perceptiond pid 5304336 connected (scoid 65537)
+[   504.234] vigild: state SAFE_STOP -> RECOVERING (recovered)
+[   505.234] vigild: state RECOVERING -> NOMINAL (recovered)
+[   509.396] perceptiond: fault injection: crash
+[   509.397] vigild: kernel: perceptiond (pid 5304336) disconnected -> SAFE_STOP[   509.397] vigild: 
+launcher: perceptiond pid 5304336 killed by signal 11[   509.400] vigild: 
+fault 'crash': detected in 3793.5 us, motor stopped/limited in 3812.8 us (perception_dead)
+[   509.403] vigild: state NOMINAL -> SAFE_STOP (perception_dead)
+[   509.704] vigild: launcher: perceptiond started, pid 5357584
+[   509.705] perceptiond: connected to vigild
+[   509.707] perceptiond: sandbox: 8 abilities denied and locked
+[   509.709] perceptiond: running at 20 Hz, priority 10, boot id 6cde5581
+[   509.756] vigild: perceptiond pid 5357584 connected (scoid 65537)
+[   510.759] vigild: state SAFE_STOP -> RECOVERING (recovered)
+[   511.760] vigild: state RECOVERING -> NOMINAL (recovered)
+[   515.927] perceptiond: fault injection: crash
+[   515.929] vigild: kernel: perceptiond (pid 5357584) disconnected -> SAFE_STOP[   515.929] vigild: 
+launcher: perceptiond pid 5357584 killed by signal 11[   515.931] vigild: fault 'crash': detected in 4400.9 us, motor stopped/limited in 4411.8 us (perception_dead)
+
+[   515.936] vigild: state NOMINAL -> SAFE_STOP (perception_dead)
+[   516.239] vigild: launcher: perceptiond started, pid 5410832
+[   516.240] perceptiond: connected to vigild
+[   516.242] perceptiond: sandbox: 8 abilities denied and locked
+[   516.245] perceptiond: running at 20 Hz, priority 10, boot id a2446c03
+[   516.291] vigild: perceptiond pid 5410832 connected (scoid 65537)
+[   517.294] vigild: state SAFE_STOP -> RECOVERING (recovered)
+[   518.295] vigild: state RECOVERING -> NOMINAL (recovered)
+[   522.457] perceptiond: fault injection: crash
+[   522.458] vigild: kernel: perceptiond (pid 5410832) disconnected -> SAFE_STOP[   522.459] vigild: 
+launcher: perceptiond pid 5410832 killed by signal 11[   522.461] vigild: 
+fault 'crash': detected in 4446.3 us, motor stopped/limited in 4468.8 us (perception_dead)
+[   522.467] vigild: state NOMINAL -> SAFE_STOP (perception_dead)
+[   522.767] vigild: launcher: perceptiond started, pid 5431312
+[   522.769] perceptiond: connected to vigild
+[   522.770] perceptiond: sandbox: 8 abilities denied and locked
+[   522.772] perceptiond: running at 20 Hz, priority 10, boot id 57602dcb
+[   522.819] vigild: perceptiond pid 5431312 connected (scoid 65537)
+[   523.822] vigild: state SAFE_STOP -> RECOVERING (recovered)
+[   524.823] vigild: state RECOVERING -> NOMINAL (recovered)
+[   528.986] perceptiond: fault injection: crash
+[   528.988] vigild: kernel: perceptiond (pid 5431312) disconnected -> SAFE_STOP[   528.988] vigild: 
+launcher: perceptiond pid 5431312 killed by signal 11[   528.990] vigild: 
+fault 'crash': detected in 4200.3 us, motor stopped/limited in 4213.3 us (perception_dead)
+[   528.995] vigild: state NOMINAL -> SAFE_STOP (perception_dead)
+[   529.295] vigild: launcher: perceptiond started, pid 5484560
+[   529.296] perceptiond: connected to vigild
+[   529.298] perceptiond: sandbox: 8 abilities denied and locked
+[   529.299] perceptiond: running at 20 Hz, priority 10, boot id 8c95c127
+[   529.347] vigild: perceptiond pid 5484560 connected (scoid 65537)
+[   530.349] vigild: state SAFE_STOP -> RECOVERING (recovered)
+[   531.350] vigild: state RECOVERING -> NOMINAL (recovered)
+[   535.517] perceptiond: fault injection: crash
+[   535.519] vigild: kernel: perceptiond (pid 5484560) disconnected -> SAFE_STOP[   535.519] vigild: 
+launcher: perceptiond pid 5484560 killed by signal 11[   535.522] vigild: 
+fault 'crash': detected in 4326.3 us, motor stopped/limited in 4336.9 us (perception_dead)
+[   535.528] vigild: state NOMINAL -> SAFE_STOP (perception_dead)
+[   535.828] vigild: launcher: perceptiond started, pid 5505040
+[   535.829] perceptiond: connected to vigild
+[   535.831] perceptiond: sandbox: 8 abilities denied and locked
+[   535.834] perceptiond: running at 20 Hz, priority 10, boot id c1fc76d9
+[   535.880] vigild: perceptiond pid 5505040 connected (scoid 65537)
+[   536.885] vigild: state SAFE_STOP -> RECOVERING (recovered)
+[   537.886] vigild: state RECOVERING -> NOMINAL (recovered)
+[   542.047] vigild: kernel: perceptiond (pid 5505040) disconnected -> SAFE_STOP[   542.047] vigild: 
+launcher: perceptiond pid 5505040 killed by signal 9[   542.050] vigild: 
+fault 'kill': detected in 3701.4 us, motor stopped/limited in 3735.4 us (perception_dead)
+[   542.057] vigild: state NOMINAL -> SAFE_STOP (perception_dead)
+[   542.357] vigild: launcher: perceptiond started, pid 5566500
+[   542.358] perceptiond: connected to vigild
+[   542.360] perceptiond: sandbox: 8 abilities denied and locked
+[   542.362] perceptiond: running at 20 Hz, priority 10, boot id b737f559
+[   542.409] vigild: perceptiond pid 5566500 connected (scoid 65537)
+[   543.412] vigild: state SAFE_STOP -> RECOVERING (recovered)
+[   544.412] vigild: state RECOVERING -> NOMINAL (recovered)
+[   547.275] vigild: [   547.275] vigild: kernel: perceptiond (pid 5566500) disconnected -> SAFE_STOPlauncher: perceptiond pid 5566500 killed by signal 9
+
+[   547.281] vigild: fault 'kill': detected in 5935.8 us, motor stopped/limited in 5948.0 us (perception_dead)
+[   547.284] vigild: state NOMINAL -> SAFE_STOP (perception_dead)
+[   547.583] vigild: launcher: perceptiond started, pid 5619748
+[   547.585] perceptiond: connected to vigild
+[   547.586] perceptiond: sandbox: 8 abilities denied and locked
+[   547.589] perceptiond: running at 20 Hz, priority 10, boot id bebe794b
+[   547.635] vigild: perceptiond pid 5619748 connected (scoid 65537)
+[   548.637] vigild: state SAFE_STOP -> RECOVERING (recovered)
+[   549.637] vigild: state RECOVERING -> NOMINAL (recovered)
+[   552.503] vigild: kernel: perceptiond (pid 5619748) disconnected -> SAFE_STOP[   552.503] vigild: 
+launcher: perceptiond pid 5619748 killed by signal 9[   552.506] vigild: fault 'kill': detected in 3933.6 us, motor stopped/limited in 3964.9 us (perception_dead)
+
+[   552.512] vigild: state NOMINAL -> SAFE_STOP (perception_dead)
+[   552.813] vigild: launcher: perceptiond started, pid 5640228
+[   552.815] perceptiond: connected to vigild
+[   552.817] perceptiond: sandbox: 8 abilities denied and locked
+[   552.819] perceptiond: running at 20 Hz, priority 10, boot id a677d2c3
+[   552.865] vigild: perceptiond pid 5640228 connected (scoid 65537)
+[   553.868] vigild: state SAFE_STOP -> RECOVERING (recovered)
+[   554.868] vigild: state RECOVERING -> NOMINAL (recovered)
+[   557.730] vigild: [   557.730] vigild: kernel: perceptiond (pid 5640228) disconnected -> SAFE_STOPlauncher: perceptiond pid 5640228 killed by signal 9
+
+[   557.735] vigild: fault 'kill': detected in 5674.8 us, motor stopped/limited in 5686.6 us (perception_dead)
+[   557.739] vigild: state NOMINAL -> SAFE_STOP (perception_dead)
+[   558.038] vigild: launcher: perceptiond started, pid 5693476
+[   558.040] perceptiond: connected to vigild
+[   558.042] perceptiond: sandbox: 8 abilities denied and locked
+[   558.044] perceptiond: running at 20 Hz, priority 10, boot id 0de13631
+[   558.090] vigild: perceptiond pid 5693476 connected (scoid 65537)
+[   559.093] vigild: state SAFE_STOP -> RECOVERING (recovered)
+[   560.094] vigild: state RECOVERING -> NOMINAL (recovered)
+[   562.959] vigild: [   562.959] vigild: kernel: perceptiond (pid 5693476) disconnected -> SAFE_STOPlauncher: perceptiond pid 5693476 killed by signal 9
+
+[   562.964] vigild: fault 'kill': detected in 5788.4 us, motor stopped/limited in 5848.0 us (perception_dead)
+[   562.968] vigild: state NOMINAL -> SAFE_STOP (perception_dead)
+[   563.266] vigild: launcher: perceptiond started, pid 5713956
+[   563.268] perceptiond: connected to vigild
+[   563.270] perceptiond: sandbox: 8 abilities denied and locked
+[   563.272] perceptiond: running at 20 Hz, priority 10, boot id 154e113d
+[   563.319] vigild: perceptiond pid 5713956 connected (scoid 65537)
+[   564.322] vigild: state SAFE_STOP -> RECOVERING (recovered)
+[   565.322] vigild: state RECOVERING -> NOMINAL (recovered)
+[   568.187] vigild: kernel: perceptiond (pid 5713956) disconnected -> SAFE_STOP[   568.187] vigild: 
+[   568.190] vigild: launcher: perceptiond pid 5713956 killed by signal 9fault 'kill': detected in 3553.9 us, motor stopped/limited in 3568.4 us (perception_dead)
+
+[   568.195] vigild: state NOMINAL -> SAFE_STOP (perception_dead)
+[   568.498] vigild: launcher: perceptiond started, pid 5767204
+[   568.499] perceptiond: connected to vigild
+[   568.501] perceptiond: sandbox: 8 abilities denied and locked
+[   568.503] perceptiond: running at 20 Hz, priority 10, boot id 5d102455
+[   568.550] vigild: perceptiond pid 5767204 connected (scoid 65537)
+[   569.552] vigild: state SAFE_STOP -> RECOVERING (recovered)
+[   570.553] vigild: state RECOVERING -> NOMINAL (recovered)
+[   573.413] vigild: [   573.413] vigild: kernel: perceptiond (pid 5767204) disconnected -> SAFE_STOPlauncher: perceptiond pid 5767204 killed by signal 9
+[   573.418] vigild: 
+fault 'kill': detected in 5681.9 us, motor stopped/limited in 5691.4 us (perception_dead)
+[   573.422] vigild: state NOMINAL -> SAFE_STOP (perception_dead)
+[   573.722] vigild: launcher: perceptiond started, pid 5787684
+[   573.724] perceptiond: connected to vigild
+[   573.725] perceptiond: sandbox: 8 abilities denied and locked
+[   573.727] perceptiond: running at 20 Hz, priority 10, boot id c4b2d9b3
+[   573.774] vigild: perceptiond pid 5787684 connected (scoid 65537)
+[   574.777] vigild: state SAFE_STOP -> RECOVERING (recovered)
+[   575.777] vigild: state RECOVERING -> NOMINAL (recovered)
+[   578.641] vigild: [   578.641] vigild: kernel: perceptiond (pid 5787684) disconnected -> SAFE_STOPlauncher: perceptiond pid 5787684 killed by signal 9
+[   578.647] vigild: 
+fault 'kill': detected in 5723.6 us, motor stopped/limited in 5734.4 us (perception_dead)
+[   578.650] vigild: state NOMINAL -> SAFE_STOP (perception_dead)
+[   578.950] vigild: launcher: perceptiond started, pid 5922852
+[   578.951] perceptiond: connected to vigild
+[   578.953] perceptiond: sandbox: 8 abilities denied and locked
+[   578.955] perceptiond: running at 20 Hz, priority 10, boot id ac09aa87
+[   579.002] vigild: perceptiond pid 5922852 connected (scoid 65537)
+[   580.005] vigild: state SAFE_STOP -> RECOVERING (recovered)
+[   581.006] vigild: state RECOVERING -> NOMINAL (recovered)
+[   583.870] vigild: [   583.870] vigild: kernel: perceptiond (pid 5922852) disconnected -> SAFE_STOPlauncher: perceptiond pid 5922852 killed by signal 9
+
+[   583.875] vigild: fault 'kill': detected in 5678.9 us, motor stopped/limited in 5712.6 us (perception_dead)
+[   583.879] vigild: state NOMINAL -> SAFE_STOP (perception_dead)
+[   584.178] vigild: launcher: perceptiond started, pid 5943332
+[   584.180] perceptiond: connected to vigild
+[   584.181] perceptiond: sandbox: 8 abilities denied and locked
+[   584.183] perceptiond: running at 20 Hz, priority 10, boot id b3f4bd7f
+[   584.230] vigild: perceptiond pid 5943332 connected (scoid 65537)
+[   585.233] vigild: state SAFE_STOP -> RECOVERING (recovered)
+[   586.233] vigild: state RECOVERING -> NOMINAL (recovered)
+[   589.096] vigild: [   589.097] vigild: kernel: perceptiond (pid 5943332) disconnected -> SAFE_STOPlauncher: perceptiond pid 5943332 killed by signal 9
+
+[   589.102] vigild: fault 'kill': detected in 5673.0 us, motor stopped/limited in 5733.7 us (perception_dead)
+[   589.104] vigild: state NOMINAL -> SAFE_STOP (perception_dead)
+[   589.404] vigild: launcher: perceptiond started, pid 5996580
+[   589.405] perceptiond: connected to vigild
+[   589.407] perceptiond: sandbox: 8 abilities denied and locked
+[   589.409] perceptiond: running at 20 Hz, priority 10, boot id bb69908d
+[   589.456] vigild: perceptiond pid 5996580 connected (scoid 65537)
+[   590.459] vigild: state SAFE_STOP -> RECOVERING (recovered)
+[   591.459] vigild: state RECOVERING -> NOMINAL (recovered)
+[   594.323] perceptiond: fault injection: garbage
+[   594.407] vigild: state NOMINAL -> DEGRADED (invalid_output)
+[   594.408] vigild: fault 'garbage': detected in 84102.1 us, motor stopped/limited in 85743.7 us (invalid_output)
+[   594.507] vigild: state DEGRADED -> NOMINAL (recovered)
+[   594.557] vigild: state NOMINAL -> DEGRADED (invalid_output)
+[   594.657] vigild: state DEGRADED -> NOMINAL (recovered)
+[   594.707] vigild: state NOMINAL -> DEGRADED (invalid_output)
+[   594.807] vigild: state DEGRADED -> NOMINAL (recovered)
+[   594.857] vigild: state NOMINAL -> DEGRADED (invalid_output)
+[   594.957] vigild: state DEGRADED -> NOMINAL (recovered)
+[   595.007] vigild: state NOMINAL -> DEGRADED (invalid_output)
+[   595.107] vigild: state DEGRADED -> NOMINAL (recovered)
+[   595.157] vigild: state NOMINAL -> DEGRADED (invalid_output)
+[   595.257] vigild: state DEGRADED -> NOMINAL (recovered)
+[   595.307] vigild: state NOMINAL -> DEGRADED (invalid_output)
+[   595.407] vigild: state DEGRADED -> NOMINAL (recovered)
+[   595.457] vigild: state NOMINAL -> DEGRADED (invalid_output)
+[   595.557] vigild: state DEGRADED -> NOMINAL (recovered)
+[   595.607] vigild: state NOMINAL -> DEGRADED (invalid_output)
+[   595.707] vigild: state DEGRADED -> NOMINAL (recovered)
+[   595.757] vigild: state NOMINAL -> DEGRADED (invalid_output)
+[   595.857] vigild: state DEGRADED -> NOMINAL (recovered)
+[   595.907] vigild: state NOMINAL -> DEGRADED (invalid_output)
+[   596.007] vigild: state DEGRADED -> NOMINAL (recovered)
+[   596.057] vigild: state NOMINAL -> DEGRADED (invalid_output)
+[   596.157] vigild: state DEGRADED -> NOMINAL (recovered)
+[   596.207] vigild: state NOMINAL -> DEGRADED (invalid_output)
+[   596.307] vigild: state DEGRADED -> NOMINAL (recovered)
+[   596.357] vigild: state NOMINAL -> DEGRADED (invalid_output)
+[   596.457] vigild: state DEGRADED -> NOMINAL (recovered)
+[   596.507] vigild: state NOMINAL -> DEGRADED (invalid_output)
+[   596.607] vigild: state DEGRADED -> NOMINAL (recovered)
+[   596.657] vigild: state NOMINAL -> DEGRADED (invalid_output)
+[   596.757] vigild: state DEGRADED -> NOMINAL (recovered)
+[   596.807] vigild: state NOMINAL -> DEGRADED (invalid_output)
+[   596.907] vigild: state DEGRADED -> NOMINAL (recovered)
+[   596.957] vigild: state NOMINAL -> DEGRADED (invalid_output)
+[   597.057] vigild: state DEGRADED -> NOMINAL (recovered)
+[   597.107] vigild: state NOMINAL -> DEGRADED (invalid_output)
+[   597.207] vigild: state DEGRADED -> NOMINAL (recovered)
+[   597.257] vigild: state NOMINAL -> DEGRADED (invalid_output)
+[   597.357] vigild: state DEGRADED -> NOMINAL (recovered)
+[   597.407] vigild: state NOMINAL -> DEGRADED (invalid_output)
+[   597.507] vigild: state DEGRADED -> NOMINAL (recovered)
+[   597.557] vigild: state NOMINAL -> DEGRADED (invalid_output)
+[   597.657] vigild: state DEGRADED -> NOMINAL (recovered)
+[   597.707] vigild: state NOMINAL -> DEGRADED (invalid_output)
+[   597.807] vigild: state DEGRADED -> NOMINAL (recovered)
+[   597.857] vigild: state NOMINAL -> DEGRADED (invalid_output)
+[   597.957] vigild: state DEGRADED -> NOMINAL (recovered)
+[   598.007] vigild: state NOMINAL -> DEGRADED (invalid_output)
+[   598.107] vigild: state DEGRADED -> NOMINAL (recovered)
+[   598.157] vigild: state NOMINAL -> DEGRADED (invalid_output)
+[   598.257] vigild: state DEGRADED -> NOMINAL (recovered)
+[   598.307] vigild: state NOMINAL -> DEGRADED (invalid_output)
+[   598.407] vigild: state DEGRADED -> NOMINAL (recovered)
+[   598.457] vigild: state NOMINAL -> DEGRADED (invalid_output)
+[   598.557] vigild: state DEGRADED -> NOMINAL (recovered)
+[   598.607] vigild: state NOMINAL -> DEGRADED (invalid_output)
+[   598.707] vigild: state DEGRADED -> NOMINAL (recovered)
+[   598.757] vigild: state NOMINAL -> DEGRADED (invalid_output)
+[   598.855] perceptiond: fault injection: none
+[   598.857] vigild: state DEGRADED -> NOMINAL (recovered)
+[   602.883] perceptiond: fault injection: hang
+[   602.906] perceptiond: FAULT hang: spinning forever at my own priority
+[   602.977] vigild: fault 'hang': detected in 94041.3 us, motor stopped/limited in 94072.2 us (deadline_soft)
+[   602.977] vigild: state NOMINAL -> DEGRADED (deadline_soft)
+[   603.107] vigild: state DEGRADED -> SAFE_STOP (deadline_hard)
+[   604.357] vigild: perceptiond pid 5996580 silent for 1501 ms -> SIGKILL
+[   604.358] vigild: [   604.358] vigild: kernel: perceptiond (pid 5996580) disconnected -> SAFE_STOPlauncher: perceptiond pid 5996580 killed by signal 9
+
+[   604.666] vigild: launcher: perceptiond started, pid 6082596
+[   604.667] perceptiond: connected to vigild
+[   604.669] perceptiond: sandbox: 8 abilities denied and locked
+[   604.671] perceptiond: running at 20 Hz, priority 10, boot id 18d9daa1
+[   604.718] vigild: perceptiond pid 6082596 connected (scoid 65537)
+[   605.721] vigild: state SAFE_STOP -> RECOVERING (recovered)
+[   606.722] vigild: state RECOVERING -> NOMINAL (recovered)
+[   610.414] perceptiond: fault injection: slow
+[   610.489] vigild: state NOMINAL -> DEGRADED (deadline_soft)
+[   610.499] vigild: fault 'slow': detected in 74577.4 us, motor stopped/limited in 84603.2 us (deadline_soft)
+[   610.619] vigild: state DEGRADED -> NOMINAL (recovered)
+[   610.739] vigild: state NOMINAL -> DEGRADED (deadline_soft)
+[   610.819] vigild: state DEGRADED -> NOMINAL (recovered)
+[   610.939] vigild: state NOMINAL -> DEGRADED (deadline_soft)
+[   611.019] vigild: state DEGRADED -> NOMINAL (recovered)
+[   611.139] vigild: state NOMINAL -> DEGRADED (deadline_soft)
+[   611.219] vigild: state DEGRADED -> NOMINAL (recovered)
+[   611.339] vigild: state NOMINAL -> DEGRADED (deadline_soft)
+[   611.419] vigild: state DEGRADED -> NOMINAL (recovered)
+[   611.539] vigild: state NOMINAL -> DEGRADED (deadline_soft)
+[   611.619] vigild: state DEGRADED -> NOMINAL (recovered)
+[   611.739] vigild: state NOMINAL -> DEGRADED (deadline_soft)
+[   611.819] vigild: state DEGRADED -> NOMINAL (recovered)
+[   611.939] vigild: state NOMINAL -> DEGRADED (deadline_soft)
+[   612.019] vigild: state DEGRADED -> NOMINAL (recovered)
+[   612.139] vigild: state NOMINAL -> DEGRADED (deadline_soft)
+[   612.220] vigild: state DEGRADED -> NOMINAL (recovered)
+[   612.340] vigild: state NOMINAL -> DEGRADED (deadline_soft)
+[   612.420] vigild: state DEGRADED -> NOMINAL (recovered)
+[   612.540] vigild: state NOMINAL -> DEGRADED (deadline_soft)
+[   612.620] vigild: state DEGRADED -> NOMINAL (recovered)
+[   612.740] vigild: state NOMINAL -> DEGRADED (deadline_soft)
+[   612.820] vigild: state DEGRADED -> NOMINAL (recovered)
+[   612.940] vigild: state NOMINAL -> DEGRADED (deadline_soft)
+[   613.020] vigild: state DEGRADED -> NOMINAL (recovered)
+[   613.140] vigild: state NOMINAL -> DEGRADED (deadline_soft)
+[   613.220] vigild: state DEGRADED -> NOMINAL (recovered)
+[   613.340] vigild: state NOMINAL -> DEGRADED (deadline_soft)
+[   613.420] vigild: state DEGRADED -> NOMINAL (recovered)
+[   613.540] vigild: state NOMINAL -> DEGRADED (deadline_soft)
+[   613.620] vigild: state DEGRADED -> NOMINAL (recovered)
+[   613.740] vigild: state NOMINAL -> DEGRADED (deadline_soft)
+[   613.821] vigild: state DEGRADED -> NOMINAL (recovered)
+[   613.941] vigild: state NOMINAL -> DEGRADED (deadline_soft)
+[   614.021] vigild: state DEGRADED -> NOMINAL (recovered)
+[   614.141] vigild: state NOMINAL -> DEGRADED (deadline_soft)
+[   614.221] vigild: state DEGRADED -> NOMINAL (recovered)
+[   614.341] vigild: state NOMINAL -> DEGRADED (deadline_soft)
+[   614.421] vigild: state DEGRADED -> NOMINAL (recovered)
+[   614.541] vigild: state NOMINAL -> DEGRADED (deadline_soft)
+[   614.621] vigild: state DEGRADED -> NOMINAL (recovered)
+[   614.741] vigild: state NOMINAL -> DEGRADED (deadline_soft)
+[   614.821] vigild: state DEGRADED -> NOMINAL (recovered)
+[   614.941] vigild: state NOMINAL -> DEGRADED (deadline_soft)
+[   615.021] vigild: state DEGRADED -> NOMINAL (recovered)
+[   615.141] vigild: state NOMINAL -> DEGRADED (deadline_soft)
+[   615.221] vigild: state DEGRADED -> NOMINAL (recovered)
+[   615.341] vigild: state NOMINAL -> DEGRADED (deadline_soft)
+[   615.421] vigild: state DEGRADED -> NOMINAL (recovered)
+[   615.541] vigild: state NOMINAL -> DEGRADED (deadline_soft)
+[   615.622] vigild: state DEGRADED -> NOMINAL (recovered)
+[   615.742] vigild: state NOMINAL -> DEGRADED (deadline_soft)
+[   615.822] vigild: state DEGRADED -> NOMINAL (recovered)
+[   615.942] vigild: state NOMINAL -> DEGRADED (deadline_soft)
+[   616.022] vigild: state DEGRADED -> NOMINAL (recovered)
+[   616.142] vigild: state NOMINAL -> DEGRADED (deadline_soft)
+[   616.222] vigild: state DEGRADED -> NOMINAL (recovered)
+[   616.342] vigild: state NOMINAL -> DEGRADED (deadline_soft)
+[   616.472] vigild: state DEGRADED -> SAFE_STOP (deadline_hard)
+[   632.632] perceptiond: fault injection: none
+[   633.632] vigild: state SAFE_STOP -> RECOVERING (recovered)
+[   634.633] vigild: state RECOVERING -> NOMINAL (recovered)

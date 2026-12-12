@@ -1,0 +1,8 @@
+== A. vigild jitter, idle (120 s)
+loop       1000 Hz prio 60  ticks 119987  jitter avg 28.47 us max 9325.38 us  work max 3186.7 us  overruns 7
+jitter histogram (us): <1:9936 <2:8414 <5:18992 <10:15519 <20:16172 <50:32416 <100:13372 <200:2829 <500:2247 <1000:83 <5000:5 >=5000:2
+== A. vigild jitter, CPU hog on every core at priority 15 (120 s)
+hog: 2 busy threads at SCHED_FIFO 15 for 120 s (Ctrl-C to stop)
+     anything below priority 15 - the AI included - is starved;
+     vigild (priority 60) keeps its 1 kHz loop.
+hog: done

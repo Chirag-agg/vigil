@@ -1,0 +1,18 @@
+Simulated 10.0 h per run (1 kHz supervisor, 20 Hz AI + sensor)
+
+No faults injected:
+bypass    collisions     0  (0.0 /h)  faults    0  avg speed 0.383 m/s  stopped 11.1%  min gap 0.512 m
+guarded   collisions     0  (0.0 /h)  faults    0  avg speed 0.381 m/s  stopped 11.6%  min gap 0.511 m
+
+Random AI faults every 15-40 s (crash, hang, garbage, slow, blind):
+bypass    collisions   128  (12.8 /h)  faults 1168  avg speed 0.391 m/s  stopped 11.2%  min gap 0.020 m
+guarded   collisions     0  (0.0 /h)  faults 1169  avg speed 0.312 m/s  stopped 17.9%  min gap 0.242 m
+
+Collisions by fault type (bypass / guarded):
+  crash       0 / 0     (232 injections)
+  hang        7 / 0     (244 injections)
+  garbage    57 / 0     (246 injections)
+  slow        0 / 0     (216 injections)
+  blind      54 / 0     (231 injections)
+  after      10 / 0     (after a fault window closed, e.g. stale command
+                        held while the AI restarts)

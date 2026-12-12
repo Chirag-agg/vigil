@@ -1,0 +1,11 @@
+name: host-tests
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: unit tests (portable core)
+        run: make host test
+      - name: closed-loop fault-injection simulation (1 h)
+        run: ./build/host/closed_loop 1 2026

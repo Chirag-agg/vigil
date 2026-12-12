@@ -1,0 +1,10 @@
+{
+  "hours_per_run": 10.00,
+  "seed": 2026,
+  "runs": {
+    "no_faults_bypass": {"collisions": 0, "collisions_per_hour": 0.000, "faults": 0, "avg_speed_mps": 0.3833, "stopped_fraction": 0.1114, "min_gap_m": 0.5118, "state_seconds": {"boot": 0.0, "nominal": 35999.0, "degraded": 0.0, "safe_stop": 0.0, "recovering": 1.0}, "collisions_by_fault": {"crash": [0, 0], "hang": [0, 0], "garbage": [0, 0], "slow": [0, 0], "blind": [0, 0]}},
+    "no_faults_guarded": {"collisions": 0, "collisions_per_hour": 0.000, "faults": 0, "avg_speed_mps": 0.3811, "stopped_fraction": 0.1164, "min_gap_m": 0.5110, "state_seconds": {"boot": 0.0, "nominal": 35999.0, "degraded": 0.0, "safe_stop": 0.0, "recovering": 1.0}, "collisions_by_fault": {"crash": [0, 0], "hang": [0, 0], "garbage": [0, 0], "slow": [0, 0], "blind": [0, 0]}},
+    "faults_bypass": {"collisions": 128, "collisions_per_hour": 12.800, "faults": 1168, "avg_speed_mps": 0.3915, "stopped_fraction": 0.1117, "min_gap_m": 0.0200, "state_seconds": {"boot": 0.0, "nominal": 32913.2, "degraded": 850.3, "safe_stop": 1731.6, "recovering": 505.0}, "collisions_by_fault": {"crash": [0, 268], "hang": [7, 236], "garbage": [57, 203], "slow": [0, 231], "blind": [54, 230]}},
+    "faults_guarded": {"collisions": 0, "collisions_per_hour": 0.000, "faults": 1169, "avg_speed_mps": 0.3117, "stopped_fraction": 0.1791, "min_gap_m": 0.2420, "state_seconds": {"boot": 0.0, "nominal": 32878.7, "degraded": 945.4, "safe_stop": 1698.9, "recovering": 477.0}, "collisions_by_fault": {"crash": [0, 232], "hang": [0, 244], "garbage": [0, 246], "slow": [0, 216], "blind": [0, 231]}}
+  }
+}

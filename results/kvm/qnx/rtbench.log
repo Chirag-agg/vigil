@@ -1,0 +1,16 @@
+== idle
+rtbench: QNX 8.0 (KVM) idle on QNX 8.0.0 (x86pc), SCHED_FIFO prio 60, period 1000 us, 60 s, 0 load threads (prio 0)
+samples 60000  min 8.39 us  avg 494.79 us  p99 690 us  p99.9 897 us  p99.999 1387 us  max 1387.91 us
+histogram written to rtbench_QNX_idle.csv
+== all cores busy at a lower real-time priority (SCHED_FIFO 50)
+rtbench: QNX 8.0 (KVM) + RT load on QNX 8.0.0 (x86pc), SCHED_FIFO prio 60, period 1000 us, 60 s, 2 load threads (prio 50)
+samples 60000  min 2.17 us  avg 863.58 us  p99 891 us  p99.9 961 us  p99.999 4291 us  max 4291.71 us
+histogram written to rtbench_QNX_rtload.csv
+== all cores busy with normal (SCHED_OTHER) work
+rtbench: QNX 8.0 (KVM) + load on QNX 8.0.0 (x86pc), SCHED_FIFO prio 60, period 1000 us, 60 s, 2 load threads (prio 0)
+samples 60000  min 36.92 us  avg 551.75 us  p99 586 us  p99.9 791 us  p99.999 4366 us  max 4366.50 us
+histogram written to rtbench_QNX_load.csv
+-rw-r--r--  1 root root 3524 2026-12-12 14:32 rtbench_QNX_idle.csv
+-rw-r--r--  1 root root 2278 2026-12-12 14:34 rtbench_QNX_load.csv
+-rw-r--r--  1 root root 1806 2026-12-12 14:33 rtbench_QNX_rtload.csv
+DONE
