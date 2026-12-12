@@ -43,6 +43,16 @@ sudo ./bench.sh 60 "Linux $(uname -r)"
 echo full | sudo tee /sys/kernel/debug/sched/preempt   # optional: repeat with full preemption
 ```
 
+**AI CPU budget**, with Vigil running on the QNX guest:
+
+```sh
+sudo ./budget_ab.sh budget-hang hang 3
+sudo ./budget_ab.sh budget-escape escape 3
+sudo ./vigil-stop.sh; sudo env VIGILD_ARGS="-b 0" ./vigil-start.sh   # no budget
+sudo ./budget_ab.sh nobudget-hang hang 3
+sudo ./budget_ab.sh nobudget-escape escape 3
+```
+
 ## 2. QNX 8.0 vs Linux on a Raspberry Pi
 
 The same scripts work on a Raspberry Pi 4/5: run section 1's QNX steps on the
@@ -90,6 +100,7 @@ make sim && python3 tools/plot_closed_loop.py
 | `results/kvm/qnx/measure_hog_faults.log` | vigild jitter under CPU hog; crash, kill, garbage, hang, slow reactions |
 | `results/kvm/qnx/vigild.log` | supervisor log for the same session |
 | `results/kvm/qnx/rtbench.log`, `rtbench_QNX_*.csv` | rtbench on QNX 8.0 |
+| `results/kvm/qnx/ai_budget/` | priority-5 rtbench tasks during AI hang / escape, with and without the CPU budget |
 | `results/kvm/linux-voluntary/`, `linux-preempt-full/` | rtbench on Linux 6.8 in both preemption modes |
 | `results/closed_loop.txt`, `closed_loop.json` | 10-hour closed-loop simulation |
 | `results/model_metrics.json` | perception network validation metrics |

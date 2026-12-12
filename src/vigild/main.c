@@ -21,6 +21,13 @@
  * A second, low-priority thread spawns perceptiond and restarts it when it
  * exits. If the AI hangs, the control thread SIGKILLs it after --hang-kill
  * so it can be restarted.
+ *
+ * The AI is spawned under SCHED_SPORADIC: it may run at its normal priority
+ * for a fixed CPU budget per replenishment period, after which the kernel
+ * drops it to a low priority until the budget is replenished. The budget is
+ * imposed from outside, by vigild. Ten times a second vigild reads the AI's
+ * scheduling back with SchedGet(); if the AI has changed it (say, to
+ * SCHED_FIFO), vigild puts the budget back with SchedSet().
  */
 #include <errno.h>
 #include <fcntl.h>
@@ -107,6 +114,60 @@ static _Atomic uint32_t g_restarts;
 static const char *g_perc_path = "./perceptiond";
 static int g_perc_prio = 10;
 
+/* The AI's CPU budget: g_ai_budget_us per g_ai_period_us at g_perc_prio,
+ * otherwise g_ai_low_prio. A budget of 0 disables it (plain SCHED_RR). */
+static unsigned g_ai_budget_us = 10000, g_ai_period_us = 50000;
+static int g_ai_low_prio = 2;
+static struct {
+    int32_t  policy, prio;
+    uint32_t throttled, repairs;
+} AI;
+
+static void ai_sched_param(struct sched_param *sp)
+{
+    memset(sp, 0, sizeof *sp);
+    sp->sched_priority = g_perc_prio;
+    sp->sched_ss_low_priority = g_ai_low_prio;
+    sp->sched_ss_max_repl = 8;
+    sp->sched_ss_repl_period.tv_sec = g_ai_period_us / 1000000u;
+    sp->sched_ss_repl_period.tv_nsec = (long)(g_ai_period_us % 1000000u) * 1000L;
+    sp->sched_ss_init_budget.tv_sec = g_ai_budget_us / 1000000u;
+    sp->sched_ss_init_budget.tv_nsec = (long)(g_ai_budget_us % 1000000u) * 1000L;
+}
+
+/* Called at 10 Hz from the control loop: observe the AI's threads and put
+ * the budget back on any thread that has escaped it. */
+static void watch_ai_sched(void)
+{
+    int pid = atomic_load(&g_child_pid);
+    if (pid <= 0) return;
+    for (int tid = 1; tid <= 8; tid++) {
+        struct sched_param sp;
+        int pol = SchedGet(pid, tid, &sp);
+        if (pol == -1) {
+            if (tid == 1) return;            /* process gone */
+            continue;                        /* no such thread */
+        }
+        if (tid == 1) {
+            AI.policy = pol;
+            AI.prio = sp.sched_curpriority;
+            if (g_ai_budget_us && pol == SCHED_SPORADIC && sp.sched_curpriority == g_ai_low_prio)
+                AI.throttled++;
+        }
+        if (g_ai_budget_us && pol != SCHED_SPORADIC) {
+            struct sched_param want;
+            ai_sched_param(&want);
+            if (SchedSet(pid, tid, SCHED_SPORADIC, &want) == -1) {
+                vigil_log("SchedSet(perceptiond %d/%d): %s", pid, tid, strerror(errno));
+            } else {
+                AI.repairs++;
+                vigil_log("perceptiond pid %d thread %d left its CPU budget (policy %d, prio %d)"
+                          " -> SCHED_SPORADIC re-imposed", pid, tid, pol, sp.sched_curpriority);
+            }
+        }
+    }
+}
+
 /* ------------------------------------------------------------- launcher -- */
 static void *launcher_thread(void *arg)
 {
@@ -116,9 +177,21 @@ static void *launcher_thread(void *arg)
     snprintf(prio, sizeof prio, "%d", g_perc_prio);
     char *const argv[] = { (char *)g_perc_path, "-P", prio, NULL };
 
+    posix_spawnattr_t attr;
+    posix_spawnattr_init(&attr);
+    if (g_ai_budget_us) {
+        struct sched_param sp;
+        ai_sched_param(&sp);
+        posix_spawnattr_setschedpolicy(&attr, SCHED_SPORADIC);
+        posix_spawnattr_setschedparam(&attr, &sp);
+        posix_spawnattr_setflags(&attr, POSIX_SPAWN_SETSCHEDULER | POSIX_SPAWN_SETSCHEDPARAM);
+        vigil_log("launcher: AI CPU budget %u us per %u us at priority %d, then priority %d",
+                  g_ai_budget_us, g_ai_period_us, g_perc_prio, g_ai_low_prio);
+    }
+
     for (;;) {
         pid_t pid;
-        int rc = posix_spawn(&pid, g_perc_path, NULL, NULL, argv, environ);
+        int rc = posix_spawn(&pid, g_perc_path, NULL, &attr, argv, environ);
         if (rc != 0) {
             vigil_log("launcher: spawn %s failed: %s (retrying)", g_perc_path, strerror(rc));
             sleep(1);
@@ -218,6 +291,7 @@ static void on_tick(bool from_timer)
     }
 
     if ((V.motor_fd == -1 || V.sonar_fd == -1) && V.ticks % 100 == 1) reopen_devices();
+    if (from_timer && V.ticks % 100 == 50) watch_ai_sched();
     read_sensor();
 
     vigil_output_t o = vigil_safety_tick(&V.safety, &V.sensor, now);
@@ -311,6 +385,13 @@ static void fill_status(vigil_status_t *st)
     st->safe_stops = V.safety.safe_stops;
     st->proposals = V.proposals;
     st->motor_errors = V.motor_errors;
+    st->ai_budget_us = g_ai_budget_us;
+    st->ai_period_us = g_ai_budget_us ? g_ai_period_us : 0;
+    st->ai_policy = AI.policy;
+    st->ai_prio = AI.prio;
+    st->ai_low_prio = g_ai_low_prio;
+    st->ai_throttled = AI.throttled;
+    st->ai_repairs = AI.repairs;
     memcpy(st->jitter_hist, V.hist, sizeof V.hist);
 }
 
@@ -323,6 +404,7 @@ static void reset_stats(void)
     V.safety.rejects = V.safety.safe_stops = 0;
     memset(V.hist, 0, sizeof V.hist);
     V.last_detect_us = V.last_reaction_us = 0;
+    AI.throttled = AI.repairs = 0;
 }
 
 static void handle_message(rcvid_t rcvid, vigil_msg_t *m, const struct _msg_info *info)
@@ -430,6 +512,9 @@ static void usage(const char *argv0)
         "usage: %s [options]\n"
         "  -p path   perceptiond to spawn and supervise ('-' = don't spawn) [./perceptiond]\n"
         "  -A prio   priority for the spawned perceptiond [10]\n"
+        "  -b us     perceptiond CPU budget per period, SCHED_SPORADIC (0 = none) [10000]\n"
+        "  -q us     budget replenishment period [50000]\n"
+        "  -l prio   priority perceptiond drops to when its budget is spent [2]\n"
         "  -r us     control period in microseconds [1000]\n"
         "  -P prio   SCHED_FIFO priority of the control thread [60]\n"
         "  -c us     request this kernel clock period (best effort) [0 = leave]\n"
@@ -447,10 +532,13 @@ int main(int argc, char **argv)
     V.hang_kill_ns = 1500ull * 1000000ull;
     V.motor_fd = V.sonar_fd = -1;
 
-    while ((opt = getopt(argc, argv, "p:A:r:P:c:k:Bvh")) != -1) {
+    while ((opt = getopt(argc, argv, "p:A:b:q:l:r:P:c:k:Bvh")) != -1) {
         switch (opt) {
         case 'p': g_perc_path = optarg; break;
         case 'A': g_perc_prio = atoi(optarg); break;
+        case 'b': g_ai_budget_us = (unsigned)strtoul(optarg, NULL, 0); break;
+        case 'q': g_ai_period_us = (unsigned)strtoul(optarg, NULL, 0); break;
+        case 'l': g_ai_low_prio = atoi(optarg); break;
         case 'r': V.period_ns = strtoull(optarg, NULL, 0) * 1000ull; break;
         case 'P': V.prio = atoi(optarg); break;
         case 'c': clock_us = (unsigned)atoi(optarg); break;
@@ -463,6 +551,11 @@ int main(int argc, char **argv)
     vigil_log_init("vigild", verbose);
     if (V.period_ns < 100000ull) {
         vigil_log("period too short");
+        return 1;
+    }
+    if (g_ai_budget_us && (g_ai_budget_us > g_ai_period_us || g_ai_low_prio < 1 ||
+                           g_ai_low_prio >= g_perc_prio)) {
+        vigil_log("bad AI budget: need budget <= period and 1 <= low prio < AI prio");
         return 1;
     }
 

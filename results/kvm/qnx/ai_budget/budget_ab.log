@@ -1,0 +1,32 @@
+== budget ON, hang
+rtbench: budget-hang victim cpu0 on QNX 8.0.0 (x86pc), SCHED_FIFO prio 5, period 1000 us, 12 s, 0 load threads (prio 0)
+samples 12000  min 11.58 us  avg 187.63 us  p99 1011 us  p99.9 2161 us  p99.999 4158 us  max 4158.92 us
+histogram written to victim_budget-hang_cpu0.csv
+rtbench: budget-hang victim cpu1 on QNX 8.0.0 (x86pc), SCHED_FIFO prio 5, period 1000 us, 12 s, 0 load threads (prio 0)
+samples 12000  min 15.76 us  avg 538.02 us  p99 9156 us  p99.9 10000 us  p99.999 10000 us  max 13262.46 us
+histogram written to victim_budget-hang_cpu1.csv
+AI budget  10.0 ms per 50.0 ms, then prio 2   now: sporadic prio 10   throttled 38  re-imposed 0
+== budget ON, escape
+rtbench: budget-escape victim cpu0 on QNX 8.0.0 (x86pc), SCHED_FIFO prio 5, period 1000 us, 12 s, 0 load threads (prio 0)
+samples 12000  min 0.41 us  avg 892.17 us  p99 2168 us  p99.9 3553 us  p99.999 8522 us  max 8522.57 us
+histogram written to victim_budget-escape_cpu0.csv
+rtbench: budget-escape victim cpu1 on QNX 8.0.0 (x86pc), SCHED_FIFO prio 5, period 1000 us, 12 s, 0 load threads (prio 0)
+samples 12000  min 0.46 us  avg 1509.82 us  p99 10000 us  p99.9 10000 us  p99.999 10000 us  max 49874.36 us
+histogram written to victim_budget-escape_cpu1.csv
+AI budget  10.0 ms per 50.0 ms, then prio 2   now: sporadic prio 10   throttled 79  re-imposed 3
+== budget OFF, hang
+rtbench: nobudget-hang victim cpu0 on QNX 8.0.0 (x86pc), SCHED_FIFO prio 5, period 1000 us, 12 s, 0 load threads (prio 0)
+samples 12000  min 0.19 us  avg 1176.14 us  p99 6663 us  p99.9 10000 us  p99.999 10000 us  max 72405.36 us
+histogram written to victim_nobudget-hang_cpu0.csv
+rtbench: nobudget-hang victim cpu1 on QNX 8.0.0 (x86pc), SCHED_FIFO prio 5, period 1000 us, 12 s, 0 load threads (prio 0)
+samples 11999  min 1.95 us  avg 42705.76 us  p99 10000 us  p99.9 10000 us  p99.999 10000 us  max 559697.27 us
+histogram written to victim_nobudget-hang_cpu1.csv
+speed      AI asks 0.00  envelope 1.00  motor gets 0.00   distance 1.39 m
+== budget OFF, escape
+rtbench: nobudget-escape victim cpu0 on QNX 8.0.0 (x86pc), SCHED_FIFO prio 5, period 1000 us, 12 s, 0 load threads (prio 0)
+samples 12000  min 1.24 us  avg 396.58 us  p99 1343 us  p99.9 3321 us  p99.999 4397 us  max 4397.30 us
+histogram written to victim_nobudget-escape_cpu0.csv
+rtbench: nobudget-escape victim cpu1 on QNX 8.0.0 (x86pc), SCHED_FIFO prio 5, period 1000 us, 12 s, 0 load threads (prio 0)
+samples 11999  min 0.50 us  avg 39742.74 us  p99 10000 us  p99.9 10000 us  p99.999 10000 us  max 892930.78 us
+histogram written to victim_nobudget-escape_cpu1.csv
+speed      AI asks 0.90  envelope 1.00  motor gets 0.90   distance 3.34 m

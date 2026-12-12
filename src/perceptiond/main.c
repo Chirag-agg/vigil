@@ -14,12 +14,17 @@
  * raising its priority, ...) with procmgr_ability(), so a crashed,
  * hung or compromised model cannot take the rest of the robot down with it.
  *
+ * Its CPU time is capped by vigild, which spawns it under SCHED_SPORADIC.
+ * Its channel uses _NTO_CHF_FIXED_PRIORITY so the timer pulse that drives
+ * each frame cannot lift it back to full priority once its budget is spent.
+ *
  * For demos it accepts fault-injection messages on /dev/name/local/
- * vigil-perception: crash, hang, garbage, slow, blind.
+ * vigil-perception: crash, hang, garbage, slow, blind, escape.
  */
 #include <errno.h>
 #include <fcntl.h>
 #include <math.h>
+#include <pthread.h>
 #include <sched.h>
 #include <signal.h>
 #include <stdio.h>
@@ -47,6 +52,7 @@ static int g_vigil_coid = -1, g_sonar_fd = -1, g_motor_fd = -1;
 static float g_window[VIGIL_NN_WINDOW];
 static float g_applied;          /* motor feedback (ego-motion NN input) */
 static int g_extra = 0;          /* -x: extra inferences per frame (CPU load knob) */
+static int g_prio = 10;
 
 static void burn_ms(unsigned ms)
 {
@@ -92,6 +98,16 @@ static void frame(void)
     if (fault == VF_HANG) {
         vigil_log("FAULT hang: spinning forever at my own priority");
         for (;;) { }                               /* stuck model */
+    }
+    if (fault == VF_ESCAPE) {
+        /* A misbehaving model trying to take more CPU than it is given. */
+        struct sched_param sp;
+        memset(&sp, 0, sizeof sp);
+        sp.sched_priority = g_prio;
+        int rc = pthread_setschedparam(pthread_self(), SCHED_FIFO, &sp);
+        vigil_log("FAULT escape: switched myself to SCHED_FIFO %d (%s), spinning", g_prio,
+                  rc ? strerror(rc) : "ok");
+        for (;;) { }
     }
     connect_peers();
     if (g_sonar_fd == -1 || g_vigil_coid == -1) return;
@@ -165,11 +181,11 @@ static void frame(void)
 
 int main(int argc, char **argv)
 {
-    int prio = 10, opt, verbose = 0;
+    int opt, verbose = 0;
     unsigned rate_hz = 20;
     while ((opt = getopt(argc, argv, "P:x:vh")) != -1) {
         switch (opt) {
-        case 'P': prio = atoi(optarg); break;
+        case 'P': g_prio = atoi(optarg); break;
         case 'x': g_extra = atoi(optarg); break;
         case 'v': verbose = 1; break;
         default:
@@ -181,19 +197,31 @@ int main(int argc, char **argv)
     for (int i = 0; i < VIGIL_NN_WINDOW; i++) g_window[i] = 4.0f;
     g_boot_id = (uint32_t)(vigil_now_ns() ^ ((uint64_t)getpid() << 16)) | 1u;
 
-    vigil_set_my_priority(SCHED_RR, prio);
+    /* If vigild spawned us under a CPU budget, keep it; else plain RR. */
+    int policy;
+    struct sched_param cur;
+    if (pthread_getschedparam(pthread_self(), &policy, &cur) == 0 && policy == SCHED_SPORADIC) {
+        vigil_log("CPU budget from supervisor: %ld us per %ld us, then priority %d",
+                  cur.sched_ss_init_budget.tv_nsec / 1000 + cur.sched_ss_init_budget.tv_sec * 1000000L,
+                  cur.sched_ss_repl_period.tv_nsec / 1000 + cur.sched_ss_repl_period.tv_sec * 1000000L,
+                  cur.sched_ss_low_priority);
+    } else {
+        vigil_set_my_priority(SCHED_RR, g_prio);
+    }
 
-    name_attach_t *att = name_attach(NULL, VIGIL_PERCEPTION_NAME, 0);
+    int chid = ChannelCreate(_NTO_CHF_FIXED_PRIORITY | _NTO_CHF_DISCONNECT);
+    dispatch_t *dpp = chid == -1 ? NULL : dispatch_create_channel(chid, 0);
+    name_attach_t *att = dpp ? name_attach(dpp, VIGIL_PERCEPTION_NAME, 0) : NULL;
     if (!att) {
         vigil_log("name_attach(%s): %s", VIGIL_PERCEPTION_NAME, strerror(errno));
         return 1;
     }
-    if (vigil_pulse_timer(att->chid, prio, VIGIL_PULSE_TICK, 1000000000ull / rate_hz) == -1) {
+    if (vigil_pulse_timer(att->chid, g_prio, VIGIL_PULSE_TICK, 1000000000ull / rate_hz) == -1) {
         return 1;
     }
     connect_peers();
     sandbox();
-    vigil_log("running at %u Hz, priority %d, boot id %08x", rate_hz, prio, g_boot_id);
+    vigil_log("running at %u Hz, priority %d, boot id %08x", rate_hz, g_prio, g_boot_id);
 
     for (;;) {
         perc_msg_t m;

@@ -250,7 +250,7 @@ const char *vigil_reason_name(vigil_reason_t r)
 const char *vigil_fault_name(unsigned f)
 {
     static const char *n[VF_COUNT] = {
-        "none", "crash", "hang", "garbage", "slow", "blind", "kill"
+        "none", "crash", "hang", "garbage", "slow", "blind", "kill", "escape"
     };
     return (f < VF_COUNT) ? n[f] : "?";
 }

@@ -270,7 +270,7 @@
     </svg>
     <h1>VIGIL</h1>
   </div>
-  <div class="tag">Let the AI crash. The robot won't.</div>
+  <div class="tag">Let the AI drive. The guardian brakes.</div>
   <span class="pill-os">QNX 8.0 &middot; 1 kHz SCHED_FIFO</span>
   <div class="conn"><span class="dot" id="dot"></span><span id="conn">connecting...</span></div>
 </header>
@@ -312,6 +312,7 @@
       <span>restarts</span><span id="restarts">-</span>
       <span>sees</span><span id="cls">-</span>
       <span>inference</span><span id="infer">-</span>
+      <span>CPU budget</span><span id="budget">-</span>
       <span>output age</span><span id="age">-</span>
       <span>sandbox</span><span id="sandbox">-</span>
       <span>fault</span><span id="fault">-</span>
@@ -319,7 +320,7 @@
   </div>
 
   <div class="card span4">
-    <h2>Scene &mdash; robot, obstacle &amp; braking physics envelope</h2>
+    <h2>Scene &mdash; vehicle, obstacle &amp; braking physics envelope</h2>
     <canvas id="scene" height="162"></canvas>
     <div class="legend">
       <span><i style="background:var(--ai)"></i>AI asks</span>
@@ -351,11 +352,12 @@
       <button class="amber" data-act="/api/fault/garbage" title="NaN / out-of-range outputs">Garbage output</button>
       <button class="amber" data-act="/api/fault/slow" title="each inference takes 4x its budget">Too slow</button>
       <button class="red" data-act="/api/fault/blind" title="AI ignores the obstacle and asks for full speed">Blind (full speed)</button>
+      <button class="red" data-act="/api/fault/escape" title="AI switches itself to SCHED_FIFO to escape its CPU budget, then spins">Escape CPU budget</button>
       <button data-act="/api/fault/clear">Clear fault</button>
     </div>
     <h2 style="margin-top:16px">Stress the system</h2>
     <div class="btns">
-      <button class="blue" data-act="/api/obstacle" title="simulator: someone steps out 1.2 m ahead walking toward the robot">Person steps out</button>
+      <button class="blue" data-act="/api/obstacle" title="simulator: someone steps out 1.2 m ahead walking toward the vehicle">Person steps out</button>
       <button class="blue" data-act="/api/hog/20" title="busy + memcpy threads on every core at priority 15 for 20 s">CPU hog, all cores, 20 s</button>
       <button data-act="/api/reset">Reset stats</button>
     </div>
@@ -388,6 +390,7 @@ const HIST_LABELS = ["<1", "1-2", "2-5", "5-10", "10-20", "20-50", "50-100", "10
 const STATE_FILL = { SAFE_STOP: "rgba(255,92,92,.16)", DEGRADED: "rgba(245,176,65,.15)", RECOVERING: "rgba(78,161,255,.11)" };
 const hist = [];
 let last = null, lastState = null, lastRestarts = null, lastReact = null, lastBypass = null, lastCol = null;
+let lastRepairs = null, lastThrottled = null, lastThrottledLog = 0;
 
 function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
 function fmtUs(us) {
@@ -468,7 +471,7 @@ function drawScene(s) {
   g.fillStyle = "#080c14";
   g.fillRect(x0 - 16, laneY - 7, 8, 13);
   g.fillStyle = css("--text"); g.font = "11px system-ui";
-  g.fillText("robot", x0 - 42, laneY + 32);
+  g.fillText("vehicle", x0 - 46, laneY + 32);
 
   // obstacle / closing target
   if (d > 0 && d < maxD - 0.01) {
@@ -611,6 +614,15 @@ function update(s) {
   const clsBadge = v.cls === "closing" ? "bad" : (v.cls === "obstacle" ? "warn" : "ok");
   $("cls").innerHTML = "<span class='badge " + clsBadge + "'>" + v.cls + " " + (v.confidence * 100).toFixed(0) + "%</span>";
   $("infer").textContent = v.infer_us.toFixed(1) + " µs";
+  if (v.ai_period_us > 0) {
+    const thr = v.ai_policy === "sporadic" && v.ai_prio === v.ai_low_prio;
+    const esc = v.ai_policy !== "sporadic";
+    $("budget").innerHTML = (v.ai_budget_us / 1000).toFixed(0) + " / " + (v.ai_period_us / 1000).toFixed(0) + " ms " +
+      "<span class='badge " + (esc ? "bad" : (thr ? "warn" : "ok")) + "'>" +
+      (esc ? v.ai_policy + " (escaped)" : (thr ? "throttled, prio " + v.ai_prio : "sporadic, prio " + v.ai_prio)) + "</span>";
+  } else {
+    $("budget").textContent = "none";
+  }
   $("age").textContent = v.age_ms >= 0 ? v.age_ms.toFixed(0) + " ms (soft " + v.soft_ms + ", hard " + v.hard_ms + ")" : "-";
   $("sandbox").innerHTML = s.perception ? ("<span class='badge ok'>" + s.perception.sandboxed + " abilities locked</span>") : "-";
   $("fault").textContent = v.fault;
@@ -628,6 +640,11 @@ function update(s) {
   if (lastRestarts !== null && v.restarts !== lastRestarts) logEvent("perceptiond restarted by vigild (pid " + v.pid + ")", "ok");
   if (lastReact !== null && v.reaction_us > 0 && v.reaction_us !== lastReact)
     logEvent("fault '" + v.last_fault + "': detected " + fmtUs(v.detect_us) + ", motor reacted " + fmtUs(v.reaction_us), "warn");
+  if (lastRepairs !== null && v.ai_repairs > lastRepairs) logEvent("AI left its CPU budget; vigild re-imposed SCHED_SPORADIC", "bad");
+  if (lastThrottled !== null && v.ai_throttled > lastThrottled && lastThrottledLog < s.t - 2) {
+    logEvent("AI used up its CPU budget: dropped to priority " + v.ai_low_prio, "warn"); lastThrottledLog = s.t;
+  }
+  lastRepairs = v.ai_repairs; lastThrottled = v.ai_throttled;
   if (lastBypass !== null && v.bypass !== lastBypass) logEvent(v.bypass ? "guardian BYPASSED" : "guardian engaged", v.bypass ? "bad" : "ok");
   if (s.sonar && lastCol !== null && s.sonar.collisions > lastCol) logEvent("COLLISION (simulator) - guardian " + (v.bypass ? "was bypassed" : "engaged"), "bad");
   lastState = v.state; lastRestarts = v.restarts; lastReact = v.reaction_us; lastBypass = v.bypass;

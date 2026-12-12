@@ -1,8 +1,10 @@
-# Vigil: let the AI crash, the robot won't
+# Vigil: an emergency-braking guardian for AI driving stacks
 
-**A real-time guardian for AI-driven robots, built on QNX 8.0.**
+**Let the AI drive. When it fails, the guardian brakes. Built on QNX 8.0.**
 
-Vigil runs a neural network that drives a robot, and *assumes the network will fail*. A small, deterministic supervisor checks every decision at 1 kHz against an independent sensor and the physics of braking. It learns that the AI process died **from the microkernel itself, in the same control tick**, and brings the robot to a safe stop. Then it restarts the AI and eases the robot back into motion.
+Vigil puts a neural network in charge of a vehicle's speed and *assumes the network will fail*. A small, deterministic supervisor checks every decision at 1 kHz against an independent range sensor and the physics of braking, the way automatic emergency braking (AEB) backs up a driver. It learns that the AI process died **from the microkernel itself, in the same control tick**, and brings the vehicle to a safe stop. It holds the AI to a **CPU budget** enforced by the kernel, so a runaway model cannot starve anything else. Then it restarts the AI and eases back into motion.
+
+The demonstration vehicle is a small wheeled platform: a closed-loop simulator, or a Raspberry Pi robot. The architecture is the one automotive safety standards call for when an unverified machine-learning component sits in a control path: a *doer* that may fail and a *checker* that may not.
 
 **Platform:** QNX SDP 8.0 · `x86_64` (QEMU/KVM, measured) · `aarch64le` (Raspberry Pi 4/5) · **License:** Apache-2.0
 
@@ -14,22 +16,36 @@ Vigil runs a neural network that drives a robot, and *assumes the network will f
 
 ## The problem
 
-Robots and medical devices increasingly put a learned model in the control loop. Learned models fail in ways traditional code doesn't: the process segfaults, it hangs, it gets starved of CPU, it outputs `NaN`, or it confidently says "all clear" while something is in the way. On a general-purpose OS these failures usually surface as *latency*: a missed deadline, a stale command still applied to the motors.
+Driver-assistance and automated-driving stacks increasingly put a learned model in the control loop. Learned models fail in ways traditional code doesn't: the process segfaults, it hangs, it gets starved of CPU, it outputs `NaN`, or it confidently says "all clear" while something is in the way. On a general-purpose OS these failures usually surface as *latency*: a missed deadline, a stale command still applied to the motors.
 
 The answer from safety engineering is the **Simplex architecture**. You let an unverified, high-performance controller (the AI) *propose* actions, and a small, verifiable checker *decides*. A Simplex checker is only as good as three guarantees from the OS underneath it:
 
 1. **The checker always runs on time**, whatever the AI and the rest of the system are doing.
-2. **A failing AI cannot corrupt or block the checker.**
+2. **A failing AI cannot corrupt, block or starve the checker, or anything else on the system.**
 3. **The checker finds out immediately when the AI is gone.**
 
 Those three guarantees are exactly what QNX's microkernel provides, which is why Vigil is built on it.
+
+### Where it sits in an automotive safety argument
+
+| Concept (ISO 26262 / ISO 21448) | How Vigil implements it |
+|---|---|
+| **Doer / checker**, the pattern behind ASIL decomposition (ISO 26262-9) | The AI (`perceptiond`) is the untrusted doer. The checker's decision module (`src/core/safety.c`) is small, OS-free C with 317 unit-test checks. |
+| **Freedom from interference: spatial** | Separate processes with separate address spaces. The AI locks itself out of 8 privileges with `procmgr_ability()`: no spawning, no hardware I/O, no physical memory, no raising its priority. |
+| **Freedom from interference: temporal** | The checker runs at SCHED_FIFO 60 on a fixed-priority channel. The AI runs under a **SCHED_SPORADIC budget** (10 ms of CPU per 50 ms) imposed by the checker from outside and re-imposed if the AI changes its own scheduling. |
+| **Freedom from interference: communication** | Every proposal is validated: finite, in range, fresh, in sequence, from the current AI instance. |
+| **Detection of software faults and transition to a safe state** | A crash or kill is reported by the kernel (`_PULSE_CODE_DISCONNECT`) within the same control tick; a hang or slowdown by deadline monitoring. The safe state is stopped. |
+| **SOTIF triggering conditions** (ISO 21448): the model runs, but is wrong | An AI that misses the obstacle and asks for full speed is overruled by the checker's own sensor reading and braking physics. |
+| **Defense in depth** | The motor driver has its own 50 ms watchdog in case the checker itself goes away. |
+
+Vigil is not certified, and it runs on the general-purpose QNX SDP 8.0, not QNX OS for Safety. The table shows where each mechanism would sit in such a safety case.
 
 ## What Vigil does
 
 | Process | Role | QNX mechanism |
 |---|---|---|
-| `perceptiond` | **The AI.** A 17→32→16→3 neural network classifies the last 0.8 s of range readings plus the robot's own speed as *clear / obstacle / closing* (a person walking toward the robot) and proposes a speed. Untrusted. | `MsgSend()` proposals at 20 Hz; SCHED_RR 10; locks itself out of 8 abilities with `procmgr_ability()` |
-| `vigild` | **The guardian.** Validates every proposal (finite, in range, fresh, sequenced), reads the sensor *itself*, and computes `final = min(AI, physics envelope, state cap)`. State machine: NOMINAL → DEGRADED → SAFE_STOP → RECOVERING. Spawns, restarts and if needed kills the AI. | One SCHED_FIFO 60 thread, one channel, one `MsgReceive()` loop; 1 kHz timer **pulse**; `_NTO_CHF_DISCONNECT` → instant `_PULSE_CODE_DISCONNECT` when the AI dies; `_NTO_CHF_FIXED_PRIORITY` so the AI's messages can't lower its priority |
+| `perceptiond` | **The AI.** A 17→32→16→3 neural network classifies the last 0.8 s of range readings plus the vehicle's own speed as *clear / obstacle / closing* (a pedestrian walking toward the vehicle) and proposes a speed. Untrusted. | `MsgSend()` proposals at 20 Hz; runs under a SCHED_SPORADIC CPU budget set by vigild; fixed-priority channel; locks itself out of 8 abilities with `procmgr_ability()` |
+| `vigild` | **The guardian.** Validates every proposal (finite, in range, fresh, sequenced), reads the sensor *itself*, and computes `final = min(AI, physics envelope, state cap)`. State machine: NOMINAL → DEGRADED → SAFE_STOP → RECOVERING. Spawns the AI under a CPU budget, restarts it, and if needed kills it. Re-imposes the budget if the AI changes its own scheduling. | One SCHED_FIFO 60 thread, one channel, one `MsgReceive()` loop; 1 kHz timer **pulse**; `_NTO_CHF_DISCONNECT` → instant `_PULSE_CODE_DISCONNECT` when the AI dies; `_NTO_CHF_FIXED_PRIORITY` so the AI's messages can't lower its priority; `posix_spawnattr_setschedpolicy(SCHED_SPORADIC)`, `SchedGet()` / `SchedSet()` on the AI's threads |
 | `motord` | The drive motor as a **resource manager**: `/dev/vigil/motor0`. Has its *own* watchdog: no command for 50 ms → brake. | `resmgr_attach()`, `devctl()`, `cat /dev/vigil/motor0`; FIFO 62 watchdog thread; priority-inheriting mutex |
 | `sonard` | The forward range sensor as a **resource manager**: `/dev/vigil/sonar0`. HC-SR04 on a Pi, or a closed-loop world simulator. | Echo edges arrive as **pulses** and are timestamped by a FIFO 55 thread (1 ms of latency = 17 cm of error) |
 | `vigil-dash` | Live web dashboard on the target, with buttons that break the AI. | Talks to everything with `MsgSend()` / `devctl()` like any other client |
@@ -38,14 +54,15 @@ Those three guarantees are exactly what QNX's microkernel provides, which is why
 
 ### What you can break, and what happens
 
-| Fault (button or `vigilctl fault …`) | What the AI does | How Vigil notices | What the robot does |
+| Fault (button or `vigilctl fault …`) | What the AI does | How Vigil notices | What the vehicle does |
 |---|---|---|---|
 | **crash** | dereferences NULL → SIGSEGV | kernel `_PULSE_CODE_DISCONNECT` on vigild's channel, handled immediately (not at the next tick) | SAFE_STOP; AI restarted; after 1 s of healthy output, ramps back up |
 | **kill** | `kill -9` | same | same |
-| **hang** | spins forever at its own priority | output age > 120 ms → DEGRADED; > 250 ms → SAFE_STOP; silent for 1.5 s → vigild `SIGKILL`s it | stops, AI restarted |
+| **hang** | spins forever at its own priority | its CPU budget runs out after 10 ms, and the kernel drops it to priority 2; output age > 120 ms → DEGRADED; > 250 ms → SAFE_STOP; silent for 1.5 s → vigild `SIGKILL`s it | stops, AI restarted |
+| **escape** | switches itself to SCHED_FIFO to get out of its budget, then spins | vigild reads the AI's scheduling back 10 times a second and re-imposes SCHED_SPORADIC; then as for hang | stops, AI restarted |
 | **slow** | each inference takes 4× its budget | output age crosses the soft deadline | DEGRADED: speed capped at 35 % of the envelope |
 | **garbage** | `NaN`, `1.7`, `-0.4`, `inf`… | validation rejects them; 3 in a row → SAFE_STOP | never sees a bad value |
-| **blind** | ignores the obstacle, asks for full speed | its own sensor reading + braking physics: `v·t_react + v²/2a ≤ d − margin` | slows and stops short of the obstacle |
+| **blind** | ignores the obstacle, asks for full speed (the SOTIF case) | its own sensor reading + braking physics: `v·t_react + v²/2a ≤ d − margin` | slows and stops short of the obstacle |
 | **CPU hog** | busy + memcpy threads on *every core* at priority 15 starve the AI | deadline monitor | degrades gracefully; **vigild's 1 kHz loop is unaffected** |
 
 ---
@@ -70,7 +87,7 @@ With no faults, Vigil costs nothing: the speed difference is 0.5 %. With faults,
 
 ### 2. The perception network
 
-Trained with plain numpy on 240 k windows from the world model, validated on 60 k unseen ones: **99.2 % accuracy**; recall clear 99.2 %, obstacle 99.3 %, closing 99.1 % ([`results/model_metrics.json`](results/model_metrics.json)). The network compensates for ego-motion: the same shrinking distance reads as *closing* when the robot is stopped and as *obstacle* when the robot itself is moving (`tests/test_main.c: test_nn_behaviour`). The C inference matches numpy to within 1e-4 on golden vectors. These are simulation numbers; see *Limitations*.
+Trained with plain numpy on 240 k windows from the world model, validated on 60 k unseen ones: **99.2 % accuracy**; recall clear 99.2 %, obstacle 99.3 %, closing 99.1 % ([`results/model_metrics.json`](results/model_metrics.json)). The network compensates for ego-motion: the same shrinking distance reads as *closing* when the vehicle is stopped and as *obstacle* when the vehicle itself is moving (`tests/test_main.c: test_nn_behaviour`). The C inference matches numpy to within 1e-4 on golden vectors. These are simulation numbers; see *Limitations*.
 
 ### 3. On QNX 8.0, in a KVM virtual machine (measured on target)
 
@@ -87,6 +104,17 @@ Trained with plain numpy on 240 k windows from the world model, validated on 60 
 | … of which: kernel disconnect pulse → motor acknowledged | `10–61 µs` |
 | Hang / too slow / garbage output → motor limited (deadline-bound by design) | `94 / 85 / 86 ms` |
 | Perception (17→32→16→3 MLP) inference | `4 µs` |
+
+**The AI's CPU budget.** A SCHED_FIFO priority-5 `rtbench` task (a stand-in for any lower-priority real-time work) was pinned to each CPU while the AI misbehaved 3 times, with and without the budget ([`scripts/budget_ab.sh`](scripts/budget_ab.sh), raw data in [`results/kvm/qnx/ai_budget/`](results/kvm/qnx/ai_budget/)):
+
+| AI fault | Budget | Worst delay of the priority-5 task | Wake-ups ≥ 10 ms late (of 24,000) |
+|---|---|---:|---:|
+| hang (spins at priority 10) | none | `559.7 ms` | 3,256 |
+| hang | 10 ms / 50 ms | **`13.3 ms`** | 74 |
+| escape (switches itself to SCHED_FIFO 10, spins) | none | `892.9 ms` | 2,901 |
+| escape | 10 ms / 50 ms, re-imposed by vigild | **`49.9 ms`** | 213 |
+
+A hung AI can take at most its budget; one that escapes its budget is put back within vigild's 100 ms check interval.
 
 Almost all of the crash/kill time is the kernel tearing down the dead process before it delivers `_PULSE_CODE_DISCONNECT`; once the pulse arrives, the motor stop is acknowledged within tens of microseconds. Under the CPU hog the AI is starved (as intended), Vigil drops to SAFE_STOP, kills and restarts it, and the supervisor's loop keeps its rate.
 
@@ -115,7 +143,8 @@ Every QNX-specific mechanism, and where to find it:
 | Native message passing: `MsgReceive` / `MsgReply` / `MsgError` server loop | `src/vigild/main.c`: `main()`, `handle_message()` |
 | `MsgSend` clients | `src/perceptiond/main.c`: `frame()`; `src/vigilctl/main.c`; `src/vigil-dash/main.c` |
 | Named channels: `name_attach` / `name_open` (`/dev/name/local/vigil`) | `src/vigild/main.c`: `main()`; `src/perceptiond/main.c`: `main()` |
-| Custom channel flags `_NTO_CHF_FIXED_PRIORITY \| _NTO_CHF_DISCONNECT`, `dispatch_create_channel` | `src/vigild/main.c`: `main()` |
+| Custom channel flags `_NTO_CHF_FIXED_PRIORITY \| _NTO_CHF_DISCONNECT`, `dispatch_create_channel` | `src/vigild/main.c`: `main()`; `src/perceptiond/main.c`: `main()` |
+| **SCHED_SPORADIC CPU budget** imposed at spawn (`posix_spawnattr_setschedpolicy`), observed with `SchedGet()`, restored with `SchedSet()` | `src/vigild/main.c`: `launcher_thread()`, `watch_ai_sched()` |
 | Kernel **disconnect pulses** for instant crash detection | `src/vigild/main.c`: `handle_pulse()` |
 | Timer → **pulse** delivery (`timer_create` + `SIGEV_PULSE_INIT`) | `src/common/qnx_util.c`: `vigil_pulse_timer()` |
 | **Resource managers** (`iofunc`/`dispatch`/`resmgr_attach`, `devctl`, `read`) | `src/motord/main.c`, `src/sonard/main.c`: `io_devctl()`, `io_read()` |
@@ -193,6 +222,8 @@ docs/                architecture, measurement procedure, codelab
 * **Why a separate process per role?** On a microkernel, a process is the unit of fault containment. The AI can segfault, leak or spin without touching the supervisor's memory or its CPU budget.
 * **Why does vigild read the sensor itself?** A checker that trusts the AI's idea of the world isn't a checker. The physics envelope comes from `/dev/vigil/sonar0` directly, and it accounts for the age of the reading.
 * **Why a fixed-priority channel?** By default a QNX server inherits the priority of the client it is serving. That is right for motord (it should run at vigild's priority), but wrong for vigild, which must never drop to the AI's priority 10.
+* **Why a CPU budget on the AI?** Priorities alone protect what runs *above* the AI. The budget also protects everything below it: a model stuck in a loop at priority 10 gets 10 ms of every 50 ms and then waits at priority 2. The budget is set by vigild, not by the AI, and vigild checks that it is still in place.
+* **Pulse priorities.** Every timer pulse carries an explicit priority (`SIGEV_PULSE_INIT`), and both vigild and perceptiond receive on `_NTO_CHF_FIXED_PRIORITY` channels. Receiving a pulse therefore never changes a thread's priority: vigild stays at 60, and the AI's frame timer cannot lift a throttled AI back to full priority.
 * **Defense in depth:** if vigild itself dies, motord's own watchdog brakes within 50 ms.
 
 More in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
@@ -201,7 +232,8 @@ More in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 * The network is small and trained on a simulated world. On real hardware the HC-SR04's noise and the motor's real dynamics differ from the model, so expect to retrain (`make model`, adapting `src/core/world.c`), or to see more DEGRADED time, before relying on it.
 * Without wheel encoders, the real-hardware backend reports the *commanded* duty as "applied speed".
-* Vigil demonstrates an architecture. It is not a certified safety product.
+* vigild checks the AI's scheduling 10 times a second, on its first 8 threads. An AI that escapes its budget can run unbudgeted until the next check.
+* Vigil demonstrates an architecture on a small vehicle. It is not a certified safety product.
 
 ## License
 

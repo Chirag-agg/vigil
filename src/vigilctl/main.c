@@ -5,7 +5,7 @@
  * vigilctl - command-line control, fault injection and load generation.
  *
  *   vigilctl status [-w]            supervisor status (watch with -w)
- *   vigilctl fault <kind>           crash | hang | garbage | slow | blind | clear
+ *   vigilctl fault <kind>           crash | hang | garbage | slow | blind | escape | clear
  *   vigilctl kill                   SIGKILL the AI process
  *   vigilctl hog [-n N] [-p prio] [-t s]   CPU + memory load at a priority
  *   vigilctl obstacle [dist] [speed]       (simulator) someone steps out
@@ -64,6 +64,11 @@ static void print_status(const vigil_status_t *s)
     printf("AI         pid %-6d restarts %-4u class %-9s conf %.2f  infer %.0f us  age %.0f ms  fault %s\n",
            s->perception_pid, s->perception_restarts, vigil_class_name(s->cls), s->confidence,
            s->infer_us, s->proposal_age_ms, vigil_fault_name(s->perception_fault));
+    if (s->ai_period_us)
+        printf("AI budget  %.1f ms per %.1f ms, then prio %d   now: %s prio %d   throttled %u  re-imposed %u\n",
+               s->ai_budget_us / 1000.0, s->ai_period_us / 1000.0, s->ai_low_prio,
+               s->ai_policy == SCHED_SPORADIC ? "sporadic" : s->ai_policy == SCHED_FIFO ? "FIFO" :
+               s->ai_policy == SCHED_RR ? "RR" : "other", s->ai_prio, s->ai_throttled, s->ai_repairs);
     printf("speed      AI asks %.2f  envelope %.2f  motor gets %.2f   distance %.2f m\n",
            s->proposed_speed, s->envelope_speed, s->final_speed, s->distance_m);
     printf("loop       %u Hz prio %d  ticks %llu  jitter avg %.2f us max %.2f us  work max %.1f us  overruns %u\n",
@@ -134,7 +139,7 @@ int main(int argc, char **argv)
 {
     if (argc < 2) {
         fprintf(stderr,
-            "usage: vigilctl status [-w] | fault <crash|hang|garbage|slow|blind|clear> | kill |\n"
+            "usage: vigilctl status [-w] | fault <crash|hang|garbage|slow|blind|escape|clear> | kill |\n"
             "                hog [-n threads] [-p prio] [-t secs] | obstacle [dist_m] [speed_mps] |\n"
             "                bypass on|off | deadline soft|hard <ms> | reset\n");
         return 2;

@@ -11,7 +11,7 @@
 ```
 
 * The **complex controller** (`perceptiond`) is allowed to be wrong, late or dead.
-* The **safety controller** is a single line of arithmetic: the physics envelope. A robot moving at `v` with actuation latency `t` and guaranteed deceleration `a` stops within `v·t + v²/2a`. Vigil only allows speeds where that is less than `distance − margin`. The distance is corrected for the age of the reading.
+* The **safety controller** is a single line of arithmetic: the physics envelope. A vehicle moving at `v` with actuation latency `t` and guaranteed deceleration `a` stops within `v·t + v²/2a`. Vigil only allows speeds where that is less than `distance − margin`. The distance is corrected for the age of the reading.
 * The **decision module** (`src/core/safety.c`) is pure: no I/O, no clock, no OS calls. Time is an input. That is what makes it exhaustively unit-testable on a host and simple to review.
 
 ## 2. State machine
@@ -72,13 +72,19 @@ Reaction time is measured end to end. The tool that injects the fault first send
 | vigil-dash | RR 35 | stays responsive during the CPU-hog demo |
 | vigild launcher | RR 20 | restarting the AI is important, not urgent |
 | CPU hog (demo) | FIFO 15 | above the AI, below everything safety-related |
-| perceptiond | RR 10 | the AI gets what's left |
+| perceptiond | SPORADIC 10 → 2 | the AI gets what's left, and at most 10 ms per 50 ms at priority 10 |
 
 vigild's channel is created with `_NTO_CHF_FIXED_PRIORITY` so a message from priority-10 perceptiond can't drop the supervisor to priority 10 while it handles the message. perceptiond also locks away `PROCMGR_AID_PRIORITY`, so it can't raise itself.
 
 ## 5. Sandboxing the AI
 
 After it has opened its connections, `perceptiond` calls `procmgr_ability()` with `PROCMGR_AOP_DENY | PROCMGR_AOP_LOCK` for both root and non-root domains for: `SPAWN`, `FORK`, `IO`, `INTERRUPT`, `MEM_PHYS`, `PATHSPACE`, `SETUID`, `PRIORITY`. A compromised or misbehaving model process can still *propose* speeds, which vigild filters anyway. It can't start processes, touch hardware, map physical memory, register paths, change user, or out-prioritize the supervisor. The dashboard shows how many abilities were locked.
+
+### CPU budget
+
+vigild spawns perceptiond with `posix_spawnattr_setschedpolicy(SCHED_SPORADIC)`: an initial budget of 10 ms per 50 ms replenishment period at priority 10, and priority 2 once the budget is spent (`vigild -b`, `-q`, `-l`). Normal inference takes microseconds, so the budget only matters when the AI misbehaves. perceptiond keeps the scheduling it inherits, and receives its frame pulses on a `_NTO_CHF_FIXED_PRIORITY` channel so a pulse cannot raise a throttled thread back to priority 10.
+
+The AI can still call `pthread_setschedparam()` on itself. Ten times a second vigild reads the policy of the AI's threads back with `SchedGet()`; if any thread is no longer SCHED_SPORADIC, vigild restores the budget with `SchedSet()` and counts it. The `escape` fault exercises this: the AI switches itself to SCHED_FIFO and spins.
 
 ## 6. Messages and devices
 

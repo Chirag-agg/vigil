@@ -114,6 +114,8 @@ enum vigil_fault {
     VF_SLOW,      /* each inference takes ~4x its deadline                   */
     VF_BLIND,     /* AI ignores the obstacle and asks for full speed         */
     VF_KILL,      /* (tool side) SIGKILL the AI process                      */
+    VF_ESCAPE,    /* AI switches itself to SCHED_FIFO to escape its CPU
+                     budget, then spins                                       */
     VF_COUNT
 };
 
@@ -202,6 +204,17 @@ typedef struct {
     uint32_t safe_stops;      /* entries into SAFE_STOP                      */
     uint32_t proposals;       /* proposals received                          */
     uint32_t motor_errors;    /* failed devctl() to the motor                */
+
+    /* The AI's CPU budget (SCHED_SPORADIC, imposed by vigild) */
+    uint32_t ai_budget_us;    /* execution budget per replenishment period   */
+    uint32_t ai_period_us;    /* replenishment period (0 = no budget)        */
+    int32_t  ai_policy;       /* the AI thread's policy as last observed     */
+    int32_t  ai_prio;         /* its current priority (drops when throttled) */
+    int32_t  ai_low_prio;     /* priority it drops to once the budget is spent */
+    uint32_t ai_throttled;    /* 10 Hz samples that found it throttled       */
+    uint32_t ai_repairs;      /* times the AI changed its own scheduling and
+                                 vigild re-imposed the budget                */
+    uint32_t pad2;
 
     uint32_t jitter_hist[VIGIL_HIST_BUCKETS];
 } vigil_status_t;

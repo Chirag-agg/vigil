@@ -7,7 +7,7 @@
  *
  *   GET  /                      the dashboard (web/dashboard.html, embedded)
  *   GET  /api/status            JSON: vigild + motord + sonard + perceptiond
- *   POST /api/fault/<kind>      crash|hang|garbage|slow|blind|clear|kill
+ *   POST /api/fault/<kind>      crash|hang|garbage|slow|blind|escape|clear|kill
  *   POST /api/bypass/<on|off>   A/B: let the AI drive the motor directly
  *   POST /api/obstacle          simulator: someone steps out at 1.2 m
  *   POST /api/hog/<seconds>     CPU + memory load at priority 15, all cores
@@ -114,7 +114,9 @@ static int build_status(char *b, size_t cap)
           "\"jitter_max_us\":%.2f,\"jitter_avg_us\":%.3f,\"work_max_us\":%.1f,"
           "\"detect_us\":%.1f,\"reaction_us\":%.1f,\"last_fault\":\"%s\",\"fault\":\"%s\","
           "\"ticks\":%llu,\"uptime_s\":%.1f,\"overruns\":%u,\"interventions\":%u,"
-          "\"rejects\":%u,\"safe_stops\":%u,\"proposals\":%u,\"motor_errors\":%u,\"hist\":[",
+          "\"rejects\":%u,\"safe_stops\":%u,\"proposals\":%u,\"motor_errors\":%u,"
+          "\"ai_budget_us\":%u,\"ai_period_us\":%u,\"ai_policy\":\"%s\",\"ai_prio\":%d,"
+          "\"ai_low_prio\":%d,\"ai_throttled\":%u,\"ai_repairs\":%u,\"hist\":[",
           vigil_state_name((vigil_state_t)s.state), vigil_reason_name((vigil_reason_t)s.reason),
           s.bypass, s.perception_alive, vigil_class_name(s.cls), s.perception_pid,
           s.perception_restarts, s.period_us, s.priority, s.proposed_speed, s.final_speed,
@@ -123,7 +125,11 @@ static int build_status(char *b, size_t cap)
           s.loop_work_max_us, s.last_detect_us, s.last_reaction_us,
           vigil_fault_name(s.last_fault), vigil_fault_name(s.perception_fault),
           (unsigned long long)s.ticks, (double)s.uptime_ns / 1e9, s.overruns,
-          s.interventions, s.rejects, s.safe_stops, s.proposals, s.motor_errors);
+          s.interventions, s.rejects, s.safe_stops, s.proposals, s.motor_errors,
+          s.ai_budget_us, s.ai_period_us,
+          s.ai_policy == SCHED_SPORADIC ? "sporadic" : s.ai_policy == SCHED_FIFO ? "FIFO" :
+          s.ai_policy == SCHED_RR ? "RR" : "other",
+          s.ai_prio, s.ai_low_prio, s.ai_throttled, s.ai_repairs);
         for (int i = 0; i < VIGIL_HIST_BUCKETS; i++) J("%s%u", i ? "," : "", s.jitter_hist[i]);
         J("]}");
     }

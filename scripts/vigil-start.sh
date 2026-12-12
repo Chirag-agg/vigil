@@ -5,6 +5,7 @@
 # Start Vigil on a QNX 8.0 target.
 #   ./vigil-start.sh          simulator backends (no hardware needed; QEMU or Pi)
 #   ./vigil-start.sh rpi      real DRV8833 motor + HC-SR04 sonar on a Raspberry Pi
+#   VIGILD_ARGS="-b 0" ./vigil-start.sh   extra vigild options (here: no AI CPU budget)
 #
 # Start order matters: the resource managers first (waitfor blocks until
 # their /dev entries exist), then the supervisor, which spawns the AI.
@@ -27,7 +28,7 @@ if ! waitfor /dev/vigil/motor0 5 || ! waitfor /dev/vigil/sonar0 5; then
     exit 1
 fi
 
-./vigild -p ./perceptiond > "$LOG/vigild.log" 2>&1 &
+./vigild -p ./perceptiond $VIGILD_ARGS > "$LOG/vigild.log" 2>&1 &
 if ! waitfor /dev/name/local/vigil 5; then
     echo "vigild did not come up - see $LOG/vigild.log"
     exit 1
