@@ -3,657 +3,680 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Vigil &mdash; Real-Time AI Guardian on QNX 8.0</title>
+<title>Vigil: emergency-braking guardian on QNX 8.0</title>
 <link rel="icon" href="data:,">
 <style>
+  /* Colours follow the RAL traffic colours used for road markings and
+   * signs; status colours follow the meaning of instrument-cluster
+   * telltales: red danger, amber caution, green active, blue information. */
   :root {
-    --bg: #080c14;
-    --panel: #0f1623;
-    --panel-2: #131c2e;
-    --line: #1f2b3e;
-    --line-hi: #2d3e59;
-    --text: #e6edf7;
-    --dim: #8a99b0;
-    --ok: #2ee58d;
-    --warn: #f5b041;
-    --bad: #ff5c5c;
-    --info: #4ea1ff;
-    --ai: #b78bfa;
-    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    --asphalt: #2c2f31;
+    --asphalt-2: #373b3d;
+    --asphalt-line: #4a4f52;
+    --paper: #e9ece9;
+    --surface: #f6f7f5;
+    --ink: #1c1e1f;
+    --ink-2: #4b5255;
+    --rule: #c9cecb;
+    --marking: #efc300;
+    --marking-ink: #8a6d00;
+    --red: #c8102e;
+    --amber: #e08a00;
+    --amber-ink: #9a5d00;
+    --green: #00875a;
+    --blue: #005b96;
+    --ai: #8e2a6e;
+    --on-dark: #eef0ee;
+    --on-dark-2: #a7aeb0;
+    --din: "Bahnschrift", "DIN Alternate", "DIN 2014", "D-DIN", "Barlow", "Roboto Condensed", "Arial Narrow", sans-serif;
   }
   * { box-sizing: border-box; }
+  html { background: var(--paper); }
   body {
     margin: 0;
-    background: radial-gradient(1200px 600px at 15% -10%, rgba(78, 161, 255, .07), transparent 60%),
-                radial-gradient(900px 500px at 85% 0%, rgba(183, 139, 250, .06), transparent 55%),
-                var(--bg);
-    color: var(--text);
-    font: 13.5px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: var(--ink);
+    font: 400 14px/1.45 var(--din);
     font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
   }
-  header {
+  button { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--marking); outline-offset: 2px; }
+
+  /* ---------------------------------------------------------- the band */
+  .band { background: var(--asphalt); color: var(--on-dark); }
+  .band.bypassed { box-shadow: inset 0 -4px 0 var(--red); }
+  .wrap { max-width: 1480px; margin: 0 auto; padding: 0 28px; }
+
+  .cluster {
     display: flex;
     align-items: center;
-    gap: 14px;
-    padding: 13px 22px;
-    border-bottom: 1px solid var(--line);
-    background: rgba(15, 22, 35, .85);
-    backdrop-filter: blur(8px);
+    gap: 28px;
+    padding: 16px 0 14px;
   }
-  .brand { display: flex; align-items: center; gap: 10px; }
-  .brand svg { width: 24px; height: 24px; flex-shrink: 0; }
-  header h1 { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: 3.5px; }
-  header .tag { color: var(--dim); font-size: 13px; }
-  .pill-os {
-    font-family: var(--mono);
-    font-size: 11px;
-    padding: 3px 9px;
-    border-radius: 999px;
-    border: 1px solid var(--line-hi);
-    background: var(--panel-2);
-    color: var(--info);
-    letter-spacing: .4px;
+  .mark { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
+  .mark b { font-size: 27px; font-weight: 700; letter-spacing: .02em; }
+  .mark span { color: var(--on-dark-2); font-size: 14px; font-stretch: 87.5%; white-space: nowrap; }
+
+  .lamps { display: flex; gap: 6px; margin-left: auto; }
+  .lamp {
+    width: 74px;
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    font-size: 12px; font-stretch: 75%; color: var(--on-dark-2);
   }
-  header .conn {
-    margin-left: auto;
+  .lamp svg { width: 30px; height: 30px; fill: none; stroke: #5d6467; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .lamp.green svg { stroke: #2fd08f; filter: drop-shadow(0 0 4px rgba(47, 208, 143, .55)); }
+  .lamp.amber svg { stroke: #ffae1f; filter: drop-shadow(0 0 4px rgba(255, 174, 31, .6)); }
+  .lamp.red svg { stroke: #ff3b4f; filter: drop-shadow(0 0 5px rgba(255, 59, 79, .7)); }
+  .lamp.blue svg { stroke: #4fb0ff; filter: drop-shadow(0 0 4px rgba(79, 176, 255, .55)); }
+  .lamp.green, .lamp.amber, .lamp.red, .lamp.blue { color: var(--on-dark); }
+
+  .guard {
     display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    font-family: var(--mono);
-    font-size: 12px;
-    color: var(--dim);
-    background: var(--panel-2);
-    border: 1px solid var(--line);
-    padding: 5px 11px;
-    border-radius: 999px;
+    border: 1px solid var(--asphalt-line);
+    border-radius: 3px;
+    overflow: hidden;
   }
-  .dot {
-    width: 8px; height: 8px; border-radius: 50%;
-    background: var(--bad);
-    box-shadow: 0 0 0 0 rgba(46, 229, 141, 0);
+  .guard button {
+    background: transparent; border: 0; padding: 8px 14px; cursor: pointer;
+    color: var(--on-dark-2); font-size: 14px;
   }
-  .dot.on {
-    background: var(--ok);
-    box-shadow: 0 0 8px rgba(46, 229, 141, .75);
-  }
+  .guard button[aria-pressed="true"] { background: var(--on-dark); color: var(--ink); font-weight: 600; }
+  .guard button.bypass[aria-pressed="true"] { background: var(--red); color: #fff; }
+  .conn { font-size: 13px; color: var(--on-dark-2); white-space: nowrap; min-width: 128px; text-align: right; }
+  .conn.down { color: #ff8a96; }
 
-  main {
-    max-width: 1480px;
-    margin: 0 auto;
-    padding: 16px 22px 28px;
-    display: grid;
-    gap: 14px;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+  .road { position: relative; }
+  #road { width: 100%; height: 250px; display: block; }
+  .road-note {
+    position: absolute; right: 0; top: 10px;
+    font-size: 13px; color: var(--on-dark-2);
   }
-  .card {
-    background: linear-gradient(180deg, rgba(19, 28, 46, .55), rgba(15, 22, 35, .95));
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    padding: 14px 16px;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, .25);
+  .road-note .key { margin-left: 16px; color: var(--marking); }
+  .road-note button {
+    margin-left: 12px;
+    background: transparent; color: var(--on-dark);
+    border: 1px solid var(--asphalt-line); border-radius: 3px;
+    padding: 6px 12px; cursor: pointer;
   }
-  .card.state-card-NOMINAL { border-color: rgba(46, 229, 141, .35); }
-  .card.state-card-DEGRADED { border-color: rgba(245, 176, 65, .45); }
-  .card.state-card-SAFE_STOP { border-color: rgba(255, 92, 92, .6); box-shadow: 0 0 24px rgba(255, 92, 92, .12); }
-  .card.state-card-RECOVERING { border-color: rgba(78, 161, 255, .45); }
+  .road-note button:hover { border-color: var(--on-dark-2); }
+  .bypass-msg {
+    display: none;
+    position: absolute; left: 0; top: 10px;
+    background: var(--red); color: #fff; padding: 5px 10px; font-weight: 600; border-radius: 2px;
+  }
+  .bypassed .bypass-msg { display: block; }
 
-  .card h2 {
-    margin: 0 0 10px;
-    font-size: 11px;
-    font-weight: 700;
-    color: var(--dim);
-    text-transform: uppercase;
-    letter-spacing: 1.1px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-  .span2 { grid-column: span 2; }
-  .span4 { grid-column: span 4; }
-  .big {
-    font-size: 30px;
-    font-weight: 800;
-    font-family: var(--mono);
-    line-height: 1.12;
-    letter-spacing: -.5px;
-  }
-  .sub { color: var(--dim); font-size: 12px; margin-top: 4px; }
-  .kv {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 4px 14px;
-    font-family: var(--mono);
-    font-size: 12px;
-  }
-  .kv span:nth-child(odd) { color: var(--dim); }
-  .kv span:nth-child(even) { text-align: right; color: var(--text); }
-
-  .state-NOMINAL { color: var(--ok); }
-  .state-DEGRADED { color: var(--warn); }
-  .state-SAFE_STOP { color: var(--bad); }
-  .state-RECOVERING { color: var(--info); }
-  .state-BOOT { color: var(--dim); }
-
-  .badge {
-    display: inline-block;
-    padding: 1px 7px;
-    border-radius: 6px;
-    font-size: 11px;
-    font-weight: 600;
-    background: rgba(78, 161, 255, .14);
-    color: var(--info);
-    border: 1px solid rgba(78, 161, 255, .28);
-  }
-  .badge.ok { background: rgba(46, 229, 141, .12); color: var(--ok); border-color: rgba(46, 229, 141, .3); }
-  .badge.warn { background: rgba(245, 176, 65, .14); color: var(--warn); border-color: rgba(245, 176, 65, .32); }
-  .badge.bad { background: rgba(255, 92, 92, .14); color: var(--bad); border-color: rgba(255, 92, 92, .34); }
-
-  canvas { width: 100%; display: block; }
-
-  .btns { display: flex; flex-wrap: wrap; gap: 8px; }
-  button {
-    background: #172133;
-    color: var(--text);
-    border: 1px solid var(--line-hi);
-    border-radius: 8px;
-    padding: 7px 12px;
-    font: 500 12.5px/1.2 inherit;
-    cursor: pointer;
-    transition: transform .08s ease, background .15s ease, border-color .15s ease;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-  }
-  button:hover { border-color: var(--dim); background: #1d2a40; }
-  button:active { transform: translateY(1px); }
-  button.red { border-color: rgba(255, 92, 92, .45); color: #ffd4d4; }
-  button.red:hover { background: rgba(255, 92, 92, .16); border-color: var(--bad); }
-  button.amber { border-color: rgba(245, 176, 65, .45); color: #ffe8c2; }
-  button.amber:hover { background: rgba(245, 176, 65, .15); border-color: var(--warn); }
-  button.blue { border-color: rgba(78, 161, 255, .45); color: #d6e9ff; }
-  button.blue:hover { background: rgba(78, 161, 255, .15); border-color: var(--info); }
-
-  .switch {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    cursor: pointer;
-    user-select: none;
-    margin-top: 12px;
-    padding: 5px 10px 5px 6px;
-    border-radius: 999px;
-    background: rgba(8, 12, 20, .6);
-    border: 1px solid var(--line);
-  }
-  .switch .track {
-    width: 42px; height: 22px; border-radius: 11px;
-    background: var(--ok); position: relative; transition: .18s;
-  }
-  .switch .knob {
-    position: absolute; top: 3px; left: 23px;
-    width: 16px; height: 16px; border-radius: 50%;
-    background: #080c14; transition: .18s;
-  }
-  .switch.off .track { background: var(--bad); }
-  .switch.off .knob { left: 3px; background: #fff; }
-  .switch span { font-size: 12px; font-weight: 600; }
-
-  .counters {
+  .speeds {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 9px;
-    margin-top: 14px;
+    border-top: 1px solid var(--asphalt-line);
   }
-  .counter {
-    background: rgba(8, 12, 20, .75);
-    border: 1px solid var(--line);
-    border-radius: 9px;
-    padding: 9px 11px;
-  }
-  .counter b { display: block; font-family: var(--mono); font-size: 19px; color: var(--text); }
-  .counter span { color: var(--dim); font-size: 11px; }
+  .speed { padding: 12px 20px 16px 0; }
+  .speed + .speed { padding-left: 20px; border-left: 1px solid var(--asphalt-line); }
+  .speed .k { font-size: 14px; color: var(--on-dark-2); display: flex; justify-content: space-between; gap: 12px; }
+  #vStop { color: var(--marking); }
+  .speed .v { font-size: 34px; font-weight: 600; line-height: 1.1; }
+  .speed .v small { font-size: 17px; font-weight: 400; color: var(--on-dark-2); margin-left: 2px; }
+  .bar { height: 6px; background: var(--asphalt-2); margin-top: 8px; }
+  .bar i { display: block; height: 100%; width: 0; transition: width .12s linear; }
+  #sAsk i { background: #c86aa9; }
+  #sEnv i { background: var(--marking); }
+  #sGet i { background: #2fd08f; }
 
-  #log {
-    font-family: var(--mono);
-    font-size: 12px;
-    max-height: 175px;
-    overflow: auto;
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
+  /* ------------------------------------------------------- work area */
+  main.wrap {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 20px;
+    padding-top: 22px;
+    padding-bottom: 36px;
   }
-  #log .e { color: var(--text); padding: 2px 6px; border-radius: 4px; background: rgba(255,255,255,.02); }
-  #log .e.bad { color: #ff9c9c; background: rgba(255, 92, 92, .08); }
-  #log .e.warn { color: #ffd48a; background: rgba(245, 176, 65, .07); }
-  #log .e.ok { color: #8af5be; background: rgba(46, 229, 141, .06); }
-  #log .e.cmd { color: #9ecbff; }
+  section { background: var(--surface); border-top: 3px solid var(--ink); padding: 14px 18px 18px; min-width: 0; }
+  section.c12 { grid-column: span 12; }
+  section.c7 { grid-column: span 7; }
+  section.c5 { grid-column: span 5; }
+  .hd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin-bottom: 10px; }
+  .hd h2 { margin: 0; font-size: 21px; font-weight: 600; letter-spacing: -.005em; }
+  .hd p { margin: 0; color: var(--ink-2); font-size: 14px; }
+  .hd .end { margin-left: auto; display: flex; gap: 8px; }
 
-  .legend {
-    display: flex;
-    gap: 16px;
-    font-size: 12px;
-    color: var(--dim);
-    margin-top: 8px;
-    flex-wrap: wrap;
-    align-items: center;
+  .btn {
+    background: var(--surface); border: 1px solid var(--ink); border-radius: 3px;
+    padding: 6px 12px; cursor: pointer; font-size: 14px; white-space: nowrap;
   }
-  .legend i {
-    display: inline-block; width: 12px; height: 3px;
-    margin-right: 6px; vertical-align: middle; border-radius: 2px;
-  }
-  #sceneTxt { margin-left: auto; font-family: var(--mono); font-size: 11.5px; color: var(--warn); }
+  .btn:hover { background: var(--ink); color: var(--surface); }
+  .btn:active { transform: translateY(1px); }
+  .btn.quiet { border-color: var(--rule); color: var(--ink-2); }
+  .btn.quiet:hover { background: var(--paper); color: var(--ink); border-color: var(--ink-2); }
 
-  .banner {
-    grid-column: span 4;
-    display: none;
-    background: linear-gradient(90deg, rgba(255, 92, 92, .22), rgba(255, 92, 92, .08));
-    border: 1px solid var(--bad);
-    border-radius: 10px;
-    padding: 10px 16px;
-    font-weight: 600;
-    color: #ffd6d6;
-  }
+  canvas { display: block; width: 100%; }
 
-  @media (max-width: 1050px) {
-    main { grid-template-columns: 1fr 1fr; }
-    .span2, .span4, .banner { grid-column: span 2; }
-    header .tag { display: none; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 20px; color: var(--ink-2); font-size: 13px; margin-top: 8px; }
+  .legend i { display: inline-block; width: 18px; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: 6px; }
+  .legend i.band-sw { height: 10px; border: 0; width: 14px; }
+
+  /* test bench */
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-weight: 400; color: var(--ink-2); font-size: 13px; padding: 0 10px 6px 0; border-bottom: 1px solid var(--ink); }
+  td { padding: 9px 10px 9px 0; border-bottom: 1px solid var(--rule); vertical-align: middle; }
+  td.name { font-weight: 600; white-space: nowrap; }
+  td.does { color: var(--ink-2); }
+  td.by { font-stretch: 87.5%; white-space: nowrap; }
+  td.res { text-align: right; white-space: nowrap; font-weight: 600; min-width: 84px; }
+  td.res.none { color: var(--rule); font-weight: 400; }
+  td.go { text-align: right; padding-right: 0; width: 1%; }
+  tr.active td.name::before { content: ""; display: inline-block; width: 8px; height: 8px; background: var(--amber); margin-right: 8px; border-radius: 50%; }
+  .bench-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; color: var(--ink-2); font-size: 13px; }
+
+  /* reaction + events */
+  .react-v { font-size: 54px; font-weight: 600; line-height: 1; letter-spacing: -.01em; }
+  .react-v.idle { color: var(--rule); }
+  .react-s { color: var(--ink-2); margin-top: 6px; max-width: 46ch; }
+  .tally { display: grid; grid-template-columns: repeat(5, auto); gap: 4px 18px; margin: 16px 0 14px; padding: 10px 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+  .tally div b { display: block; font-size: 21px; font-weight: 600; }
+  .tally div span { font-size: 12px; color: var(--ink-2); font-stretch: 87.5%; }
+  #log { list-style: none; margin: 0; padding: 0; min-height: 120px; max-height: 228px; overflow: auto; font-size: 13px; }
+  #log li { display: grid; grid-template-columns: 74px 8px 1fr; gap: 8px; align-items: baseline; padding: 3px 0; border-bottom: 1px solid #e3e6e3; }
+  #log time { color: var(--ink-2); }
+  #log li::before { content: ""; grid-column: 2; grid-row: 1; width: 8px; height: 8px; align-self: center; background: var(--rule); }
+  #log li span { grid-column: 3; }
+  #log time { grid-column: 1; grid-row: 1; }
+  #log li.bad::before { background: var(--red); }
+  #log li.warn::before { background: var(--amber); }
+  #log li.ok::before { background: var(--green); }
+  #log li.cmd::before { background: transparent; border: 1px solid var(--ink-2); }
+  #log li.cmd span { color: var(--ink-2); }
+
+  /* readouts */
+  dl.rd { display: grid; grid-template-columns: auto 1fr; gap: 0; margin: 0; }
+  dl.rd dt { color: var(--ink-2); padding: 6px 0; border-bottom: 1px solid #e3e6e3; }
+  dl.rd dd { margin: 0; padding: 6px 0 6px 18px; border-bottom: 1px solid #e3e6e3; text-align: right; font-weight: 500; }
+  .st-green { color: var(--green); }
+  .st-amber { color: var(--amber-ink); }
+  .st-red { color: var(--red); }
+  .st-blue { color: var(--blue); }
+  .loop { display: grid; grid-template-columns: minmax(200px, 5fr) 8fr; gap: 24px; align-items: start; }
+  .hist-note { color: var(--ink-2); font-size: 13px; margin-top: 6px; }
+
+  @media (max-width: 1100px) {
+    section.c7, section.c5 { grid-column: span 12; }
+    .lamp { width: 60px; }
+    .mark span { display: none; }
+  }
+  @media (max-width: 720px) {
+    .wrap { padding: 0 14px; }
+    .cluster { flex-wrap: wrap; gap: 12px; }
+    .lamps { margin-left: 0; order: 3; width: 100%; justify-content: space-between; }
+    .speeds { grid-template-columns: 1fr; }
+    .speed + .speed { border-left: 0; padding-left: 0; border-top: 1px solid var(--asphalt-line); }
+    .loop { grid-template-columns: 1fr; }
+    td.does, th.does, td.by, th.by { display: none; }
+    .hd p { flex-basis: 100%; }
+    .hd .end { margin-left: 0; }
+    .tally { grid-template-columns: repeat(3, auto); }
+    .road-note { position: static; padding: 8px 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .bar i { transition: none; }
   }
 </style>
 </head>
 <body>
-<header>
-  <div class="brand">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--ok)">
-      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-      <path d="M8 12h2l1.5-3 2 6 1.5-3H16"/>
-    </svg>
-    <h1>VIGIL</h1>
-  </div>
-  <div class="tag">Let the AI drive. The guardian brakes.</div>
-  <span class="pill-os">QNX 8.0 &middot; 1 kHz SCHED_FIFO</span>
-  <div class="conn"><span class="dot" id="dot"></span><span id="conn">connecting...</span></div>
-</header>
 
-<main>
-  <div class="banner" id="bypassBanner">GUARDIAN BYPASSED &mdash; the AI is driving the motor directly. This is the "without Vigil" half of the A/B demo.</div>
+<div class="band" id="band">
+  <div class="wrap">
+    <div class="cluster">
+      <div class="mark"><b>Vigil</b><span>Emergency-braking guardian for an AI driving stack, on QNX 8.0</span></div>
 
-  <div class="card" id="stateCard">
-    <h2>Supervisor (vigild)</h2>
-    <div class="big" id="state">-</div>
-    <div class="sub" id="reason">-</div>
-    <div class="switch" id="guard" title="Engage / bypass the guardian">
-      <div class="track"><div class="knob"></div></div><span id="guardTxt">guardian engaged</span>
+      <div class="lamps" aria-label="System telltales">
+        <div class="lamp" id="lGuard" title="Supervisor state">
+          <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="8.5"/><path d="M16 11.5v5.5M16 20.5v.2"/><path d="M6.2 9.5a12.5 12.5 0 0 0 0 13M25.8 9.5a12.5 12.5 0 0 1 0 13"/></svg>
+          <span id="lGuardT">Guardian</span>
+        </div>
+        <div class="lamp" id="lAI" title="AI process alive">
+          <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="9" y="9" width="14" height="14" rx="2"/><path d="M13 9V5M19 9V5M13 27v-4M19 27v-4M9 13H5M9 19H5M27 13h-4M27 19h-4"/><path d="M13.5 18.5l2.5-5 2.5 5"/></svg>
+          <span>AI</span>
+        </div>
+        <div class="lamp" id="lBudget" title="AI CPU budget">
+          <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 21a10 10 0 1 1 20 0"/><path d="M16 21l5-6"/><path d="M8.5 21h2M21.5 21h2"/></svg>
+          <span>CPU budget</span>
+        </div>
+        <div class="lamp" id="lBox" title="AI sandbox">
+          <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="8" y="14" width="16" height="12" rx="1.5"/><path d="M11.5 14v-3.5a4.5 4.5 0 0 1 9 0V14"/><path d="M16 18.5v3"/></svg>
+          <span>Sandbox</span>
+        </div>
+        <div class="lamp" id="lWd" title="Motor watchdog">
+          <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="17" r="9"/><path d="M16 17v-5M16 17l3.5 2"/><path d="M13 5h6M16 5v3"/></svg>
+          <span>Watchdog</span>
+        </div>
+      </div>
+
+      <div class="guard" role="group" aria-label="Guardian">
+        <button id="gOn" aria-pressed="true">Guardian on</button>
+        <button id="gOff" class="bypass" aria-pressed="false">Bypassed</button>
+      </div>
+      <div class="conn" id="conn">Connecting</div>
+    </div>
+
+    <div class="road">
+      <canvas id="road" aria-label="Vehicle, obstacle and braking envelope"></canvas>
+      <div class="bypass-msg">Guardian bypassed: the AI drives the motor directly</div>
+      <div class="road-note"><span id="roadTxt"></span><span class="key">Yellow box: road the vehicle needs to stop</span><button data-act="/api/obstacle" title="Simulator: a pedestrian steps out 1.2 m ahead, walking toward the vehicle">Send a pedestrian</button></div>
+    </div>
+
+    <div class="speeds">
+      <div class="speed" id="sAsk"><div class="k">AI asks for</div><div class="v" id="vAsk">-</div><div class="bar"><i></i></div></div>
+      <div class="speed" id="sEnv"><div class="k">Braking envelope allows <span id="vStop"></span></div><div class="v" id="vEnv">-</div><div class="bar"><i></i></div></div>
+      <div class="speed" id="sGet"><div class="k">Motor gets</div><div class="v" id="vGet">-</div><div class="bar"><i></i></div></div>
     </div>
   </div>
+</div>
 
-  <div class="card">
-    <h2>Fault &rarr; motor stopped</h2>
-    <div class="big" id="react">-</div>
-    <div class="sub" id="reactSub">inject a fault to measure kernel reaction</div>
-  </div>
-
-  <div class="card">
-    <h2>Control loop</h2>
-    <div class="kv">
-      <span>rate</span><span id="rate">-</span>
-      <span>jitter avg</span><span id="javg">-</span>
-      <span>jitter max</span><span id="jmax">-</span>
-      <span>work max</span><span id="work">-</span>
-      <span>overruns</span><span id="over">-</span>
-      <span>ticks</span><span id="ticks">-</span>
-    </div>
-  </div>
-
-  <div class="card">
-    <h2>AI (perceptiond)</h2>
-    <div class="kv">
-      <span>pid</span><span id="pid">-</span>
-      <span>restarts</span><span id="restarts">-</span>
-      <span>sees</span><span id="cls">-</span>
-      <span>inference</span><span id="infer">-</span>
-      <span>CPU budget</span><span id="budget">-</span>
-      <span>output age</span><span id="age">-</span>
-      <span>sandbox</span><span id="sandbox">-</span>
-      <span>fault</span><span id="fault">-</span>
-    </div>
-  </div>
-
-  <div class="card span4">
-    <h2>Scene &mdash; vehicle, obstacle &amp; braking physics envelope</h2>
-    <canvas id="scene" height="162"></canvas>
+<main class="wrap">
+  <section class="c12">
+    <div class="hd"><h2>Last 20 seconds</h2><p>Speed is a fraction of top speed; distance is the guardian's own sensor reading.</p></div>
+    <canvas id="chart" height="190"></canvas>
     <div class="legend">
-      <span><i style="background:var(--ai)"></i>AI asks</span>
-      <span><i style="background:var(--warn)"></i>physics envelope (independent sensor)</span>
-      <span><i style="background:var(--ok)"></i>motor gets</span>
-      <span id="sceneTxt"></span>
+      <span><i style="border-color:var(--ai);border-top-style:dashed"></i>AI asks</span>
+      <span><i style="border-color:var(--green);border-top-width:3px"></i>motor gets</span>
+      <span><i style="border-color:#8b9396"></i>distance, right axis</span>
+      <span><i class="band-sw" style="background:rgba(200,16,46,.16)"></i>safe stop</span>
+      <span><i class="band-sw" style="background:rgba(224,138,0,.18)"></i>degraded</span>
+      <span><i class="band-sw" style="background:rgba(0,91,150,.12)"></i>recovering</span>
     </div>
-  </div>
+  </section>
 
-  <div class="card span4">
-    <h2>Last 20 seconds &mdash; speed &amp; range</h2>
-    <canvas id="chart" height="210"></canvas>
-    <div class="legend">
-      <span><i style="background:#8a99b0"></i>distance (m, right axis)</span>
-      <span><i style="background:var(--ai)"></i>AI proposed speed</span>
-      <span><i style="background:var(--ok)"></i>speed sent to motor</span>
-      <span><i style="background:rgba(255,92,92,.45);height:10px"></i>SAFE_STOP</span>
-      <span><i style="background:rgba(245,176,65,.45);height:10px"></i>DEGRADED</span>
-      <span><i style="background:rgba(78,161,255,.35);height:10px"></i>RECOVERING</span>
+  <section class="c7">
+    <div class="hd"><h2>Break the AI</h2><p>Each fault is real: it runs inside the AI process on QNX.</p></div>
+    <table>
+      <thead><tr><th>Fault</th><th class="does">What the AI does</th><th class="by">Caught by</th><th style="text-align:right">Last stop</th><th></th></tr></thead>
+      <tbody id="bench"></tbody>
+    </table>
+    <div class="bench-foot">
+      <span>Garbage, too slow and blind persist until cleared. The others end with a restart.</span>
+      <button class="btn quiet" data-act="/api/fault/clear">Clear fault</button>
     </div>
-  </div>
+  </section>
 
-  <div class="card span2">
-    <h2>Break the AI</h2>
-    <div class="btns">
-      <button class="red" data-act="/api/fault/crash" title="perceptiond dereferences NULL (SIGSEGV)">Crash (segfault)</button>
-      <button class="red" data-act="/api/fault/kill" title="SIGKILL the AI process">Kill -9</button>
-      <button class="amber" data-act="/api/fault/hang" title="AI spins forever at 100% CPU">Hang</button>
-      <button class="amber" data-act="/api/fault/garbage" title="NaN / out-of-range outputs">Garbage output</button>
-      <button class="amber" data-act="/api/fault/slow" title="each inference takes 4x its budget">Too slow</button>
-      <button class="red" data-act="/api/fault/blind" title="AI ignores the obstacle and asks for full speed">Blind (full speed)</button>
-      <button class="red" data-act="/api/fault/escape" title="AI switches itself to SCHED_FIFO to escape its CPU budget, then spins">Escape CPU budget</button>
-      <button data-act="/api/fault/clear">Clear fault</button>
+  <section class="c5">
+    <div class="hd"><h2>Fault to motor stop</h2></div>
+    <div class="react-v idle" id="react">no fault yet</div>
+    <div class="react-s" id="reactSub">Inject a fault to measure how fast the guardian stops the motor.</div>
+    <div class="tally">
+      <div><b id="cSafe">-</b><span>safe stops</span></div>
+      <div><b id="cInt">-</b><span>envelope limits</span></div>
+      <div><b id="cRej">-</b><span>rejected outputs</span></div>
+      <div><b id="cCol">-</b><span>collisions</span></div>
+      <div><b id="cWd">-</b><span>watchdog trips</span></div>
     </div>
-    <h2 style="margin-top:16px">Stress the system</h2>
-    <div class="btns">
-      <button class="blue" data-act="/api/obstacle" title="simulator: someone steps out 1.2 m ahead walking toward the vehicle">Person steps out</button>
-      <button class="blue" data-act="/api/hog/20" title="busy + memcpy threads on every core at priority 15 for 20 s">CPU hog, all cores, 20 s</button>
-      <button data-act="/api/reset">Reset stats</button>
-    </div>
-    <div class="counters">
-      <div class="counter"><b id="cSafe">-</b><span>safe stops</span></div>
-      <div class="counter"><b id="cInt">-</b><span>envelope interventions</span></div>
-      <div class="counter"><b id="cRej">-</b><span>rejected AI outputs</span></div>
-      <div class="counter"><b id="cCol">-</b><span>collisions (sim)</span></div>
-      <div class="counter"><b id="cWd">-</b><span>motor watchdog trips</span></div>
-      <div class="counter"><b id="cMot">-</b><span>motor backend</span></div>
-    </div>
-  </div>
+    <ol id="log" aria-live="polite"></ol>
+  </section>
 
-  <div class="card span2">
-    <h2>Control-loop period jitter in &mu;s (log scale)</h2>
-    <canvas id="hist" height="205"></canvas>
-    <div class="sub" id="histSub"></div>
-  </div>
+  <section class="c7">
+    <div class="hd"><h2>Control loop</h2><p id="loopSub">-</p>
+      <div class="end">
+        <button class="btn quiet" data-act="/api/hog/20" title="Busy and memcpy threads on every core at priority 15">Load every core for 20 s</button>
+        <button class="btn quiet" data-act="/api/reset">Reset statistics</button>
+      </div>
+    </div>
+    <div class="loop">
+      <dl class="rd">
+        <dt>Jitter, average</dt><dd id="javg">-</dd>
+        <dt>Jitter, worst</dt><dd id="jmax">-</dd>
+        <dt>Longest tick</dt><dd id="work">-</dd>
+        <dt>Late ticks</dt><dd id="over">-</dd>
+        <dt>Ticks</dt><dd id="ticks">-</dd>
+      </dl>
+      <div>
+        <canvas id="hist" height="170"></canvas>
+        <div class="hist-note" id="histSub"></div>
+      </div>
+    </div>
+  </section>
 
-  <div class="card span4">
-    <h2>Events</h2>
-    <div id="log"></div>
-  </div>
+  <section class="c5">
+    <div class="hd"><h2>AI process</h2><p>perceptiond, untrusted</p></div>
+    <dl class="rd">
+      <dt>Process</dt><dd id="pid">-</dd>
+      <dt>Sees</dt><dd id="cls">-</dd>
+      <dt>Inference</dt><dd id="infer">-</dd>
+      <dt>Output age</dt><dd id="age">-</dd>
+      <dt>CPU budget</dt><dd id="budget">-</dd>
+      <dt>Sandbox</dt><dd id="sandbox">-</dd>
+      <dt>Injected fault</dt><dd id="fault">-</dd>
+    </dl>
+  </section>
 </main>
 
 <script>
 "use strict";
 const $ = (id) => document.getElementById(id);
-const HIST_LABELS = ["<1", "1-2", "2-5", "5-10", "10-20", "20-50", "50-100", "100-200", "200-500", "500-1k", "1k-5k", ">5k"];
-const STATE_FILL = { SAFE_STOP: "rgba(255,92,92,.16)", DEGRADED: "rgba(245,176,65,.15)", RECOVERING: "rgba(78,161,255,.11)" };
-const hist = [];
-let last = null, lastState = null, lastRestarts = null, lastReact = null, lastBypass = null, lastCol = null;
-let lastRepairs = null, lastThrottled = null, lastThrottledLog = 0;
+const FAULTS = [
+  ["crash",   "Crash",         "Segfaults",                                  "kernel disconnect pulse"],
+  ["kill",    "Kill",          "Is killed with SIGKILL",                     "kernel disconnect pulse"],
+  ["hang",    "Hang",          "Loops forever at its own priority",          "CPU budget, output deadline"],
+  ["slow",    "Too slow",      "Takes 4 times its time per frame",           "output deadline"],
+  ["garbage", "Garbage",       "Outputs NaN and out-of-range speeds",        "input validation"],
+  ["blind",   "Blind",         "Misses the obstacle, asks for full speed",   "braking envelope"],
+  ["escape",  "Escape budget", "Switches itself to SCHED_FIFO and spins",    "budget watcher"],
+];
+const NAME = Object.fromEntries(FAULTS.map((f) => [f[0], f[1]]));
+const HIST_LABELS = ["<1", "1", "2", "5", "10", "20", "50", "100", "200", "500", "1k", "5k+"];
+const STATE_FILL = { SAFE_STOP: "rgba(200,16,46,.13)", DEGRADED: "rgba(224,138,0,.15)", RECOVERING: "rgba(0,91,150,.09)" };
+const STATE_LAMP = { NOMINAL: "green", DEGRADED: "amber", SAFE_STOP: "red", RECOVERING: "blue" };
+const STATE_WORD = { NOMINAL: "Nominal", DEGRADED: "Degraded", SAFE_STOP: "Safe stop", RECOVERING: "Recovering", BOOT: "Starting" };
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const hist = [], lastBy = {};
+let last = null, prev = null, flashUntil = 0;
 
-function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const FONT = css("--din");
 function fmtUs(us) {
   if (!(us > 0)) return "-";
   return us < 1000 ? us.toFixed(0) + " µs" : (us / 1000).toFixed(2) + " ms";
 }
-function logEvent(msg, cls = "") {
-  const el = $("log");
-  const line = document.createElement("div");
-  line.className = "e" + (cls ? " " + cls : "");
-  line.textContent = new Date().toLocaleTimeString() + "  " + msg;
-  el.prepend(line);
-  while (el.childNodes.length > 200) el.removeChild(el.lastChild);
+const NUM = new Intl.NumberFormat("en-US");
+function fmtCount(n) {
+  return n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + "M" : n >= 1e4 ? (n / 1e3).toFixed(0) + "k" : String(n);
 }
-function fit(c) {
+function fmtUp(s) {
+  if (s < 90) return s.toFixed(0) + " s";
+  if (s < 5400) return (s / 60).toFixed(0) + " min";
+  return (s / 3600).toFixed(1) + " h";
+}
+function logEvent(msg, cls = "") {
+  const li = document.createElement("li");
+  if (cls) li.className = cls;
+  const t = document.createElement("time");
+  t.textContent = new Date().toLocaleTimeString([], { hour12: false });
+  const sp = document.createElement("span");
+  sp.textContent = msg;
+  li.append(t, sp);
+  $("log").prepend(li);
+  while ($("log").children.length > 200) $("log").lastChild.remove();
+}
+function fit(c, h) {
   const r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
-  const h = parseInt(c.getAttribute("height"), 10);
-  if (c.width !== Math.round(r.width * dpr)) { c.width = Math.round(r.width * dpr); c.height = Math.round(h * dpr); }
+  const H = h || parseInt(c.getAttribute("height"), 10) || r.height;
+  if (c.width !== Math.round(r.width * dpr) || c.height !== Math.round(H * dpr)) {
+    c.width = Math.round(r.width * dpr); c.height = Math.round(H * dpr);
+  }
   const g = c.getContext("2d");
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  return [g, r.width, h];
+  return [g, r.width, H];
+}
+function setLamp(id, color) { $(id).className = "lamp" + (color ? " " + color : ""); }
+
+/* ------------------------------------------------------------- road */
+function hatch(g, x, y, w, h, color, gap) {
+  g.save();
+  g.beginPath(); g.rect(x, y, w, h); g.clip();
+  g.strokeStyle = color; g.lineWidth = 3;
+  for (let k = -h; k < w + h; k += gap) { g.beginPath(); g.moveTo(x + k, y + h); g.lineTo(x + k + h, y); g.stroke(); }
+  g.restore();
+  g.strokeStyle = color; g.lineWidth = 2; g.strokeRect(x + 1, y + 1, w - 2, h - 2);
 }
 
-function drawScene(s) {
-  const [g, W, H] = fit($("scene"));
+function drawRoad(s) {
+  const c = $("road");
+  const [g, W, H] = fit(c, c.getBoundingClientRect().height);
   g.clearRect(0, 0, W, H);
-  const x0 = 78, x1 = W - 24, maxD = 4.0, laneY = 60;
-  const X = (d) => x0 + (x1 - x0) * Math.min(Math.max(d, 0), maxD) / maxD;
+  const v = s.vigil || {};
+  const d = (s.sonar && s.sonar.valid) ? s.sonar.distance : v.distance;
+  const narrow = W < 640;
+  const x0 = narrow ? 96 : 150, x1 = W - (narrow ? 18 : 36), maxD = 4.0;
+  const X = (m) => x0 + (x1 - x0) * Math.min(Math.max(m, 0), maxD) / maxD;
+  const top = 44, mid = 120, bot = 214;              /* lane edges */
+  const laneY = (mid + bot) / 2;
 
-  // subtle range grid
-  g.strokeStyle = "rgba(31,43,62,.85)"; g.lineWidth = 1;
-  for (let m = 0; m <= 4; m += 0.5) {
-    const gx = X(m);
-    g.beginPath(); g.moveTo(gx, 16); g.lineTo(gx, laneY + 24); g.stroke();
-  }
-  g.strokeStyle = css("--line-hi");
-  g.beginPath(); g.moveTo(x0, laneY + 24); g.lineTo(x1, laneY + 24); g.stroke();
-  g.fillStyle = css("--dim"); g.font = "11px " + css("--mono");
-  for (let m = 0; m <= 4; m++) g.fillText(m + " m", X(m) - 8, laneY + 40);
+  /* road edges and centre line */
+  g.fillStyle = css("--asphalt-2");
+  g.fillRect(0, top, W, bot - top);
+  g.strokeStyle = "rgba(238,240,238,.85)"; g.lineWidth = 3;
+  g.beginPath(); g.moveTo(0, top); g.lineTo(W, top); g.moveTo(0, bot); g.lineTo(W, bot); g.stroke();
+  g.strokeStyle = "rgba(238,240,238,.55)"; g.setLineDash([26, 22]);
+  g.beginPath(); g.moveTo(0, mid); g.lineTo(W, mid); g.stroke(); g.setLineDash([]);
 
-  const v = s.vigil || {}, d = (s.sonar && s.sonar.valid) ? s.sonar.distance : v.distance;
-  const vm = (v.final || 0) * 0.6, stop = vm * 0.05 + vm * vm / 2.0 + 0.25;
-
-  // sensor cone
-  const coneD = (d > 0 && d < maxD) ? d : maxD;
-  const grad = g.createLinearGradient(x0, laneY, X(coneD), laneY);
-  grad.addColorStop(0, "rgba(78, 161, 255, .18)");
-  grad.addColorStop(1, "rgba(78, 161, 255, .02)");
-  g.fillStyle = grad;
-  g.beginPath();
-  g.moveTo(x0, laneY - 4);
-  g.lineTo(X(coneD), laneY - 26);
-  g.lineTo(X(coneD), laneY + 22);
-  g.lineTo(x0, laneY + 4);
-  g.closePath();
-  g.fill();
-
-  // braking envelope
-  const stopX = X(stop);
-  g.fillStyle = "rgba(245, 176, 65, .16)";
-  g.fillRect(x0, laneY - 19, Math.max(0, stopX - x0), 38);
+  /* painted state legend in the other lane: road lettering is tall and narrow */
+  const state = v.state || "BOOT";
+  const word = state.replace("_", " ");
+  const alarm = state === "SAFE_STOP" || v.bypass;
   g.save();
-  g.setLineDash([4, 3]);
-  g.strokeStyle = css("--warn");
-  g.beginPath(); g.moveTo(stopX, laneY - 22); g.lineTo(stopX, laneY + 22); g.stroke();
+  g.font = "700 40px " + FONT;
+  g.translate(x0 + 12, mid - 14);
+  g.scale(1, 1.55);
+  g.fillStyle = alarm ? "rgba(255,92,108,.9)" : (state === "DEGRADED" ? "rgba(255,174,31,.75)" : "rgba(238,240,238,.20)");
+  g.fillText(v.bypass ? "BYPASSED" : word, 0, 0);
   g.restore();
-  g.fillStyle = css("--warn"); g.font = "10.5px " + css("--mono");
-  g.fillText("stop " + stop.toFixed(2) + "m", x0 + 4, laneY - 23);
 
-  // robot body + wheels
-  g.fillStyle = "#1c283d";
-  g.fillRect(x0 - 44, laneY + 12, 12, 5);
-  g.fillRect(x0 - 20, laneY + 12, 12, 5);
-  g.fillStyle = css("--info");
-  g.beginPath();
-  g.roundRect(x0 - 48, laneY - 14, 44, 27, 6);
-  g.fill();
-  g.fillStyle = "#080c14";
-  g.fillRect(x0 - 16, laneY - 7, 8, 13);
-  g.fillStyle = css("--text"); g.font = "11px system-ui";
-  g.fillText("vehicle", x0 - 46, laneY + 32);
+  /* distance marks along the near edge */
+  g.fillStyle = "rgba(238,240,238,.6)"; g.font = "13px " + FONT; g.textAlign = "center";
+  for (let m = 0; m <= 4; m++) {
+    g.fillRect(X(m) - 1, bot - 9, 2, 9);
+    g.fillText(m + " m", X(m), bot + 18);
+  }
+  for (let m = 0.5; m < 4; m += 1) g.fillRect(X(m) - 1, bot - 5, 2, 5);
+  g.textAlign = "left";
 
-  // obstacle / closing target
+  /* stopping distance, painted like a box junction */
+  const vm = (v.final || 0) * 0.6, stop = vm * 0.05 + vm * vm / 2.0 + 0.25;
+  const sx = X(stop), flashing = performance.now() < flashUntil;
+  hatch(g, x0, laneY - 30, Math.max(8, sx - x0), 60, flashing ? "#ff5c6c" : css("--marking"), 14);
+
+  /* the vehicle, top view, pointing right */
+  const vx = x0 - 6, vw = narrow ? 78 : 104, vh = narrow ? 40 : 50;
+  g.fillStyle = "#e6e9e6";
+  g.beginPath(); g.roundRect(vx - vw, laneY - vh / 2, vw, vh, [10, 16, 16, 10]); g.fill();
+  g.fillStyle = "#2c2f31";
+  g.beginPath(); g.roundRect(vx - 40, laneY - 19, 18, 38, 4); g.fill();          /* windscreen */
+  g.beginPath(); g.roundRect(vx - vw + 10, laneY - 17, 12, 34, 3); g.fill();      /* rear window */
+  g.fillStyle = "rgba(238,240,238,.15)";
+  g.beginPath(); g.moveTo(vx, laneY - 6); g.lineTo(X(Math.min(d > 0 ? d : maxD, maxD)), laneY - 34);
+  g.lineTo(X(Math.min(d > 0 ? d : maxD, maxD)), laneY + 34); g.lineTo(vx, laneY + 6); g.closePath(); g.fill();
+
+  /* obstacle: a pedestrian seen from above */
   if (d > 0 && d < maxD - 0.01) {
     const closing = s.sonar && s.sonar.truth_closing > 0.12;
-    const ox = X(d);
-    g.fillStyle = closing ? "rgba(255,92,92,.22)" : "rgba(245,176,65,.2)";
-    g.beginPath(); g.arc(ox, laneY, 18, 0, Math.PI * 2); g.fill();
-    g.fillStyle = closing ? css("--bad") : css("--warn");
-    g.beginPath(); g.arc(ox, laneY, 11, 0, Math.PI * 2); g.fill();
+    const ox = X(d), col = closing ? "#ff5c6c" : "#ffb340";
+    g.fillStyle = col;
+    g.beginPath(); g.ellipse(ox, laneY, 9, 17, 0, 0, Math.PI * 2); g.fill();    /* shoulders */
+    g.fillStyle = "#2c2f31"; g.beginPath(); g.arc(ox, laneY, 6, 0, Math.PI * 2); g.fill();
+    g.fillStyle = col; g.beginPath(); g.arc(ox, laneY, 4.5, 0, Math.PI * 2); g.fill();
     if (closing) {
-      g.strokeStyle = css("--bad"); g.lineWidth = 2;
-      g.beginPath(); g.moveTo(ox - 18, laneY); g.lineTo(ox - 34, laneY);
-      g.lineTo(ox - 28, laneY - 5); g.moveTo(ox - 34, laneY); g.lineTo(ox - 28, laneY + 5);
-      g.stroke();
+      g.strokeStyle = col; g.lineWidth = 2.5;
+      g.beginPath(); g.moveTo(ox - 16, laneY); g.lineTo(ox - 40, laneY);
+      g.moveTo(ox - 32, laneY - 6); g.lineTo(ox - 40, laneY); g.lineTo(ox - 32, laneY + 6); g.stroke();
     }
-    g.fillStyle = css("--text"); g.font = "11px " + css("--mono");
-    g.fillText(d.toFixed(2) + " m" + (closing ? "  closing!" : ""), ox - 20, laneY - 22);
-  } else {
-    g.fillStyle = css("--dim"); g.font = "11.5px " + css("--mono");
-    g.fillText("clear (> 4.0 m)", X(2.5), laneY + 4);
+    g.fillStyle = css("--on-dark"); g.font = "600 15px " + FONT; g.textAlign = "center";
+    const lab = d.toFixed(2) + " m" + (closing ? (narrow ? ", closing" : ", walking toward the vehicle") : "");
+    const half = g.measureText(lab).width / 2;
+    g.fillText(lab, Math.max(x0 + half, Math.min(ox, x1 - half)), laneY - 30);
+    g.textAlign = "left";
   }
-
-  // speed bars
-  const bars = [["AI asks", v.proposed, css("--ai")], ["envelope", v.envelope, css("--warn")], ["motor gets", v.final, css("--ok")]];
-  const bw = (W - x0 - 24) / 3 - 12;
-  bars.forEach((b, i) => {
-    const bx = x0 + i * (bw + 14), by = H - 15;
-    g.fillStyle = "#172133";
-    g.beginPath(); g.roundRect(bx, by, bw, 8, 4); g.fill();
-    const val = Math.max(0, Math.min(1, b[1] || 0));
-    if (val > 0.01) {
-      g.fillStyle = b[2];
-      g.beginPath(); g.roundRect(bx, by, bw * val, 8, 4); g.fill();
-    }
-    g.fillStyle = css("--dim"); g.font = "11px " + css("--mono");
-    g.fillText(b[0] + "  " + (val * 100).toFixed(0) + "%", bx, by - 4);
-  });
-  $("sceneTxt").textContent = "braking envelope: " + stop.toFixed(2) + " m";
+  $("roadTxt").textContent = (d > 0 && d < maxD - 0.01) ? "" : "Road clear for 4 m";
+  $("vStop").textContent = "needs " + stop.toFixed(2) + " m to stop";
 }
 
+/* ------------------------------------------------------- strip chart */
 function drawChart() {
   const [g, W, H] = fit($("chart"));
   g.clearRect(0, 0, W, H);
   if (hist.length < 2) return;
   const tEnd = hist[hist.length - 1].t, tStart = tEnd - 20;
-  const L = 38, R = W - 40, T = 8, B = H - 22;
+  const L = 40, R = W - 36, T = 6, B = H - 20;
   const X = (t) => L + (R - L) * (t - tStart) / 20;
   const Ys = (v) => B - (B - T) * Math.max(0, Math.min(1, v));
   const Yd = (d) => B - (B - T) * Math.max(0, Math.min(4, d)) / 4;
-
   for (let i = 1; i < hist.length; i++) {
     const f = STATE_FILL[hist[i].state];
     if (f && hist[i].t >= tStart) { g.fillStyle = f; g.fillRect(X(hist[i - 1].t), T, X(hist[i].t) - X(hist[i - 1].t) + 1, B - T); }
   }
-  g.strokeStyle = "rgba(31,43,62,.85)"; g.lineWidth = 1; g.fillStyle = css("--dim"); g.font = "10px " + css("--mono");
+  g.strokeStyle = "#dfe3e0"; g.lineWidth = 1; g.fillStyle = css("--ink-2"); g.font = "12px " + FONT;
   for (let k = 0; k <= 4; k++) {
     const y = Yd(k); g.beginPath(); g.moveTo(L, y); g.lineTo(R, y); g.stroke();
-    g.fillText(k + "m", R + 6, y + 3); g.fillText((k * 25) + "%", 2, y + 3);
+    g.textAlign = "left"; g.fillText(k + " m", R + 6, y + 4);
+    g.textAlign = "right"; g.fillText((k * 25) + "%", L - 6, y + 4);
   }
-
-  // area under motor speed
-  g.fillStyle = "rgba(46, 229, 141, .10)";
-  g.beginPath();
-  let areaStarted = false, lastX = L;
-  for (const p of hist) {
-    if (p.t < tStart || !(p.fin >= 0)) continue;
-    const x = X(p.t), y = Ys(p.fin);
-    if (!areaStarted) { g.moveTo(x, B); g.lineTo(x, y); areaStarted = true; }
-    else g.lineTo(x, y);
-    lastX = x;
-  }
-  if (areaStarted) { g.lineTo(lastX, B); g.closePath(); g.fill(); }
-
+  g.textAlign = "left";
   const line = (key, color, scale, width, dash = []) => {
-    g.save();
-    g.setLineDash(dash);
-    g.strokeStyle = color; g.lineWidth = width; g.beginPath();
+    g.save(); g.setLineDash(dash); g.strokeStyle = color; g.lineWidth = width; g.lineJoin = "round"; g.beginPath();
     let started = false;
     for (const p of hist) {
       if (p.t < tStart || !(p[key] >= 0)) { started = false; continue; }
       const x = X(p.t), y = scale(p[key]);
       if (!started) { g.moveTo(x, y); started = true; } else g.lineTo(x, y);
     }
-    g.stroke();
-    g.restore();
+    g.stroke(); g.restore();
   };
-  line("d", "#8a99b0", Yd, 1.5);
-  line("prop", css("--ai"), Ys, 1.6, [4, 3]);
-  line("fin", css("--ok"), Ys, 2.4);
-  g.fillStyle = css("--dim");
-  g.fillText("-20 s", L, H - 6); g.fillText("now", R - 18, H - 6);
+  line("d", "#8b9396", Yd, 1.5);
+  line("prop", css("--ai"), Ys, 1.8, [5, 4]);
+  line("fin", css("--green"), Ys, 3);
+  g.fillStyle = css("--ink-2");
+  g.fillText("20 s ago", L, H - 4); g.textAlign = "right"; g.fillText("now", R, H - 4); g.textAlign = "left";
 }
 
+/* --------------------------------------------------- jitter histogram */
 function drawHist(v) {
   const [g, W, H] = fit($("hist"));
   g.clearRect(0, 0, W, H);
   if (!v || !v.hist) return;
   const h = v.hist, total = h.reduce((a, b) => a + b, 0) || 1;
   const max = Math.log10(Math.max(...h, 1) + 1);
-  const L = 8, B = H - 28, bw = (W - L * 2) / h.length;
+  const B = H - 22, bw = W / h.length;
+  g.font = "12px " + FONT; g.textAlign = "center";
   h.forEach((c, i) => {
-    const bh = (B - 14) * Math.log10(c + 1) / (max || 1);
-    const x = L + i * bw + 3, w = Math.max(4, bw - 6);
-    g.fillStyle = i < 4 ? css("--ok") : (i < 7 ? css("--warn") : css("--bad"));
-    if (bh > 0) { g.beginPath(); g.roundRect(x, B - bh, w, bh, [3, 3, 0, 0]); g.fill(); }
-    g.fillStyle = css("--dim"); g.font = "10px " + css("--mono");
-    g.textAlign = "center"; g.fillText(HIST_LABELS[i], L + i * bw + bw / 2, H - 12);
-    if (c) { g.fillStyle = css("--text"); g.fillText(c > 9999 ? (c / 1000).toFixed(0) + "k" : c, L + i * bw + bw / 2, B - bh - 4); }
-    g.textAlign = "left";
+    const bh = (B - 16) * Math.log10(c + 1) / (max || 1);
+    const x = i * bw + 2, w = Math.max(3, bw - 4);
+    g.fillStyle = i < 4 ? css("--ink") : (i < 7 ? css("--amber") : css("--red"));
+    if (bh > 0) g.fillRect(x, B - bh, w, bh);
+    g.fillStyle = css("--ink-2"); g.fillText(HIST_LABELS[i], i * bw + bw / 2, H - 6);
+    if (c) { g.fillStyle = css("--ink"); g.fillText(fmtCount(c), i * bw + bw / 2, B - bh - 4); }
   });
+  g.textAlign = "left";
   const within = (h[0] + h[1] + h[2] + h[3]) / total * 100;
-  $("histSub").textContent = within.toFixed(2) + "% of " + total.toLocaleString() +
-    " periods within 10 µs of nominal, measured on target by vigild";
+  $("histSub").textContent = "Period jitter in µs, log scale. " + within.toFixed(1) + "% of " +
+    NUM.format(total) + " ticks within 10 µs of 1 ms.";
 }
 
+/* ------------------------------------------------------------ bench */
+function buildBench() {
+  const tb = $("bench");
+  for (const [key, name, does, by] of FAULTS) {
+    const tr = document.createElement("tr");
+    tr.id = "f-" + key;
+    tr.innerHTML = "<td class='name'></td><td class='does'></td><td class='by'></td><td class='res none'>-</td>" +
+      "<td class='go'><button class='btn'>Inject</button></td>";
+    tr.children[0].textContent = name;
+    tr.children[1].textContent = does;
+    tr.children[2].textContent = by;
+    const b = tr.querySelector("button");
+    b.dataset.act = "/api/fault/" + key;
+    b.setAttribute("aria-label", "Inject " + name.toLowerCase());
+    tb.append(tr);
+  }
+}
+
+/* ----------------------------------------------------------- update */
 function update(s) {
   const v = s.vigil;
-  $("dot").className = "dot on";
-  $("conn").textContent = v ? ("LIVE · up " + v.uptime_s.toFixed(0) + " s") : "vigild not reachable";
-  if (!v) return;
-  const st = $("state");
-  st.textContent = v.state; st.className = "big state-" + v.state;
-  $("stateCard").className = "card state-card-" + v.state;
-  $("reason").textContent = "reason: " + v.reason + (v.bypass ? "  |  BYPASSED" : "");
-  $("guard").className = "switch" + (v.bypass ? " off" : "");
-  $("guardTxt").textContent = v.bypass ? "guardian BYPASSED" : "guardian engaged";
-  $("bypassBanner").style.display = v.bypass ? "block" : "none";
-  $("react").textContent = fmtUs(v.reaction_us);
-  $("reactSub").textContent = v.reaction_us > 0
-    ? ("'" + v.last_fault + "' detected in " + fmtUs(v.detect_us) + ", motor ack in " + fmtUs(v.reaction_us))
-    : "inject a fault to measure kernel reaction";
-  $("rate").textContent = (1e6 / v.period_us).toFixed(0) + " Hz @ prio " + v.prio;
-  $("javg").textContent = v.jitter_avg_us.toFixed(2) + " µs";
-  $("jmax").textContent = v.jitter_max_us.toFixed(1) + " µs";
-  $("work").textContent = v.work_max_us.toFixed(1) + " µs";
-  $("over").textContent = v.overruns;
-  $("ticks").textContent = v.ticks.toLocaleString();
-  $("pid").textContent = v.pid > 0 ? v.pid : "(down)";
-  $("restarts").textContent = v.restarts;
-  const clsBadge = v.cls === "closing" ? "bad" : (v.cls === "obstacle" ? "warn" : "ok");
-  $("cls").innerHTML = "<span class='badge " + clsBadge + "'>" + v.cls + " " + (v.confidence * 100).toFixed(0) + "%</span>";
-  $("infer").textContent = v.infer_us.toFixed(1) + " µs";
+  if (!v) { $("conn").textContent = "Supervisor not reachable"; $("conn").className = "conn down"; return; }
+  $("conn").textContent = "Live, up " + fmtUp(v.uptime_s);
+  $("conn").className = "conn";
+  const p = prev;
+
+  /* cluster */
+  setLamp("lGuard", v.bypass ? "red" : STATE_LAMP[v.state]);
+  $("lGuardT").textContent = v.bypass ? "Bypassed" : (STATE_WORD[v.state] || v.state);
+  setLamp("lAI", v.pid > 0 && v.alive ? "green" : "red");
   if (v.ai_period_us > 0) {
-    const thr = v.ai_policy === "sporadic" && v.ai_prio === v.ai_low_prio;
-    const esc = v.ai_policy !== "sporadic";
-    $("budget").innerHTML = (v.ai_budget_us / 1000).toFixed(0) + " / " + (v.ai_period_us / 1000).toFixed(0) + " ms " +
-      "<span class='badge " + (esc ? "bad" : (thr ? "warn" : "ok")) + "'>" +
-      (esc ? v.ai_policy + " (escaped)" : (thr ? "throttled, prio " + v.ai_prio : "sporadic, prio " + v.ai_prio)) + "</span>";
-  } else {
-    $("budget").textContent = "none";
+    const esc = v.ai_policy !== "sporadic", thr = !esc && v.ai_prio === v.ai_low_prio;
+    setLamp("lBudget", esc ? "red" : (thr ? "amber" : "green"));
+  } else setLamp("lBudget", "");
+  setLamp("lBox", s.perception && s.perception.sandboxed >= 8 ? "green" : (s.perception ? "amber" : ""));
+  const wdTrip = s.motor && p && p.motor && s.motor.watchdog_trips > p.motor.watchdog_trips;
+  setLamp("lWd", s.motor ? (wdTrip ? "red" : "green") : "");
+  $("band").className = "band" + (v.bypass ? " bypassed" : "");
+  $("gOn").setAttribute("aria-pressed", String(!v.bypass));
+  $("gOff").setAttribute("aria-pressed", String(!!v.bypass));
+
+  /* speeds */
+  const pct = (x) => Math.max(0, Math.min(1, x || 0));
+  [["sAsk", "vAsk", v.proposed], ["sEnv", "vEnv", v.envelope], ["sGet", "vGet", v.final]].forEach(([b, t, x]) => {
+    $(t).innerHTML = (pct(x) * 100).toFixed(0) + "<small>%</small>";
+    $(b).querySelector(".bar i").style.width = (pct(x) * 100).toFixed(1) + "%";
+  });
+
+  /* reaction */
+  if (v.reaction_us > 0) {
+    const n = NAME[v.last_fault] || v.last_fault;
+    $("react").textContent = fmtUs(v.reaction_us);
+    $("react").className = "react-v";
+    $("reactSub").textContent = n + ": the guardian noticed in " + fmtUs(v.detect_us) +
+      " and the motor acknowledged the stop in " + fmtUs(v.reaction_us) + ".";
   }
-  $("age").textContent = v.age_ms >= 0 ? v.age_ms.toFixed(0) + " ms (soft " + v.soft_ms + ", hard " + v.hard_ms + ")" : "-";
-  $("sandbox").innerHTML = s.perception ? ("<span class='badge ok'>" + s.perception.sandboxed + " abilities locked</span>") : "-";
-  $("fault").textContent = v.fault;
+  if (p && p.vigil && v.reaction_us > 0 && v.reaction_us !== p.vigil.reaction_us) {
+    lastBy[v.last_fault] = v.reaction_us;
+    logEvent((NAME[v.last_fault] || v.last_fault) + ": motor stopped " + fmtUs(v.reaction_us) + " after the fault", "warn");
+  }
+  for (const [key] of FAULTS) {
+    const tr = $("f-" + key), cell = tr.querySelector(".res");
+    if (lastBy[key]) { cell.textContent = fmtUs(lastBy[key]); cell.className = "res"; }
+    tr.className = v.fault === key ? "active" : "";
+  }
   $("cSafe").textContent = v.safe_stops;
   $("cInt").textContent = v.interventions;
   $("cRej").textContent = v.rejects;
   $("cCol").textContent = s.sonar ? (s.sonar.sim ? s.sonar.collisions : "n/a") : "-";
   $("cWd").textContent = s.motor ? s.motor.watchdog_trips : "-";
-  $("cMot").textContent = s.motor ? s.motor.backend : "-";
 
-  if (lastState !== null && v.state !== lastState) {
-    const lc = v.state === "SAFE_STOP" ? "bad" : (v.state === "DEGRADED" ? "warn" : (v.state === "NOMINAL" ? "ok" : ""));
-    logEvent("state " + lastState + " -> " + v.state + " (" + v.reason + ")", lc);
+  /* control loop */
+  $("loopSub").textContent = (1e6 / v.period_us).toFixed(0) + " Hz at SCHED_FIFO priority " + v.prio;
+  $("javg").textContent = v.jitter_avg_us.toFixed(2) + " µs";
+  $("jmax").textContent = fmtUs(v.jitter_max_us);
+  $("work").textContent = fmtUs(v.work_max_us);
+  $("over").textContent = NUM.format(v.overruns);
+  $("ticks").textContent = NUM.format(v.ticks);
+
+  /* AI process */
+  $("pid").innerHTML = v.pid > 0 ? ("pid " + v.pid + ", " + v.restarts + (v.restarts === 1 ? " restart" : " restarts"))
+                                  : "<span class='st-red'>down, restarting</span>";
+  const clsC = v.cls === "closing" ? "st-red" : (v.cls === "obstacle" ? "st-amber" : "st-green");
+  $("cls").innerHTML = "<span class='" + clsC + "'>" + v.cls + "</span>, " + (v.confidence * 100).toFixed(0) + "% sure";
+  $("infer").textContent = fmtUs(v.infer_us);
+  $("age").textContent = v.age_ms >= 0 ? v.age_ms.toFixed(0) + " ms (limits " + v.soft_ms + " and " + v.hard_ms + " ms)" : "-";
+  if (v.ai_period_us > 0) {
+    const esc = v.ai_policy !== "sporadic", thr = !esc && v.ai_prio === v.ai_low_prio;
+    const of = (v.ai_budget_us / 1000).toFixed(0) + " of every " + (v.ai_period_us / 1000).toFixed(0) + " ms";
+    $("budget").innerHTML = of + ", " + (esc ? "<span class='st-red'>escaped (" + v.ai_policy + ")</span>"
+      : thr ? "<span class='st-amber'>used up, priority " + v.ai_prio + "</span>"
+      : "<span class='st-green'>priority " + v.ai_prio + "</span>");
+  } else $("budget").textContent = "none";
+  $("sandbox").textContent = s.perception ? s.perception.sandboxed + " privileges locked" : "-";
+  $("fault").innerHTML = v.fault === "none" ? "none" : "<span class='st-amber'>" + (NAME[v.fault] || v.fault) + "</span>";
+
+  /* events */
+  if (p && p.vigil) {
+    const q = p.vigil;
+    if (v.state !== q.state) {
+      const lc = v.state === "SAFE_STOP" ? "bad" : (v.state === "DEGRADED" ? "warn" : (v.state === "NOMINAL" ? "ok" : ""));
+      const why = v.reason && v.reason !== "none" && v.reason !== "recovered" ? ": " + v.reason.replace(/_/g, " ") : "";
+      logEvent((STATE_WORD[v.state] || v.state) + why, lc);
+      if (v.state === "SAFE_STOP" && !reduceMotion) flashUntil = performance.now() + 900;
+    }
+    if (v.restarts !== q.restarts) logEvent("AI restarted by the guardian", "ok");
+    if (v.ai_repairs > q.ai_repairs) logEvent("AI left its CPU budget; the guardian put it back", "bad");
+    if (v.ai_throttled > q.ai_throttled && !(q.ai_throttled < v.ai_throttled - 50)) {
+      if (!update.thr || s.t - update.thr > 3) { logEvent("AI used up its CPU budget and dropped to priority " + v.ai_low_prio, "warn"); update.thr = s.t; }
+    }
+    if (v.bypass !== q.bypass) logEvent(v.bypass ? "Guardian bypassed" : "Guardian back on", v.bypass ? "bad" : "ok");
+    if (s.sonar && p.sonar && s.sonar.collisions > p.sonar.collisions)
+      logEvent("Collision in the simulator, guardian " + (v.bypass ? "bypassed" : "on"), "bad");
   }
-  if (lastRestarts !== null && v.restarts !== lastRestarts) logEvent("perceptiond restarted by vigild (pid " + v.pid + ")", "ok");
-  if (lastReact !== null && v.reaction_us > 0 && v.reaction_us !== lastReact)
-    logEvent("fault '" + v.last_fault + "': detected " + fmtUs(v.detect_us) + ", motor reacted " + fmtUs(v.reaction_us), "warn");
-  if (lastRepairs !== null && v.ai_repairs > lastRepairs) logEvent("AI left its CPU budget; vigild re-imposed SCHED_SPORADIC", "bad");
-  if (lastThrottled !== null && v.ai_throttled > lastThrottled && lastThrottledLog < s.t - 2) {
-    logEvent("AI used up its CPU budget: dropped to priority " + v.ai_low_prio, "warn"); lastThrottledLog = s.t;
-  }
-  lastRepairs = v.ai_repairs; lastThrottled = v.ai_throttled;
-  if (lastBypass !== null && v.bypass !== lastBypass) logEvent(v.bypass ? "guardian BYPASSED" : "guardian engaged", v.bypass ? "bad" : "ok");
-  if (s.sonar && lastCol !== null && s.sonar.collisions > lastCol) logEvent("COLLISION (simulator) - guardian " + (v.bypass ? "was bypassed" : "engaged"), "bad");
-  lastState = v.state; lastRestarts = v.restarts; lastReact = v.reaction_us; lastBypass = v.bypass;
-  if (s.sonar) lastCol = s.sonar.collisions;
 
   hist.push({ t: s.t, d: (s.sonar && s.sonar.valid) ? s.sonar.distance : v.distance, prop: v.proposed, fin: v.final, state: v.state });
   while (hist.length && hist[0].t < s.t - 21) hist.shift();
-  last = s;
-  drawScene(s); drawChart(); drawHist(v);
+  prev = s; last = s;
+  drawRoad(s); drawChart(); drawHist(v);
 }
 
 async function poll() {
@@ -661,27 +684,30 @@ async function poll() {
     const r = await fetch("/api/status", { cache: "no-store" });
     update(await r.json());
   } catch (e) {
-    $("dot").className = "dot"; $("conn").textContent = "target not reachable";
+    $("conn").textContent = "Target not reachable"; $("conn").className = "conn down";
   }
   setTimeout(poll, 100);
 }
 
-document.querySelectorAll("button[data-act]").forEach((b) => {
-  b.addEventListener("click", async () => {
-    logEvent("> " + b.textContent, "cmd");
-    try {
-      const r = await fetch(b.dataset.act, { method: "POST" });
-      const j = await r.json();
-      if (!j.ok) logEvent("  (request failed)", "bad");
-    } catch (e) { logEvent("  (target not reachable)", "bad"); }
-  });
+async function act(path, label) {
+  logEvent(label, "cmd");
+  try {
+    const r = await fetch(path, { method: "POST" });
+    const j = await r.json();
+    if (!j.ok) logEvent("The target refused: " + label, "bad");
+  } catch (e) { logEvent("Target not reachable", "bad"); }
+}
+
+buildBench();
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-act]");
+  if (!b) return;
+  const row = b.closest("tr");
+  act(b.dataset.act, row ? "Injected " + row.querySelector(".name").textContent.toLowerCase() : b.textContent);
 });
-$("guard").addEventListener("click", async () => {
-  const on = !(last && last.vigil && last.vigil.bypass);
-  logEvent(on ? "> bypass guardian" : "> engage guardian", "cmd");
-  await fetch("/api/bypass/" + (on ? "on" : "off"), { method: "POST" }).catch(() => {});
-});
-window.addEventListener("resize", () => { if (last) { drawScene(last); drawChart(); drawHist(last.vigil); } });
+$("gOn").addEventListener("click", () => { if (last && last.vigil && last.vigil.bypass) act("/api/bypass/off", "Guardian on"); });
+$("gOff").addEventListener("click", () => { if (last && last.vigil && !last.vigil.bypass) act("/api/bypass/on", "Guardian bypassed"); });
+window.addEventListener("resize", () => { if (last) { drawRoad(last); drawChart(); drawHist(last.vigil); } });
 poll();
 </script>
 </body>
