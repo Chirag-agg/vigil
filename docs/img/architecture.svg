@@ -1,108 +1,113 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 780" font-family="Inter, system-ui, -apple-system, Segoe UI, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 780" font-family="Bahnschrift, 'DIN Alternate', 'Segoe UI', system-ui, sans-serif">
   <defs>
     <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M0,0 L10,5 L0,10 z" fill="#c9d1d9"/>
+      <path d="M0,0 L10,5 L0,10 z" fill="#d7dbd7"/>
     </marker>
     <marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M0,0 L10,5 L0,10 z" fill="#f85149"/>
+      <path d="M0,0 L10,5 L0,10 z" fill="#e5485e"/>
     </marker>
     <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M0,0 L10,5 L0,10 z" fill="#3fb950"/>
+      <path d="M0,0 L10,5 L0,10 z" fill="#2fbf86"/>
+    </marker>
+    <marker id="y" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#efc300"/>
     </marker>
   </defs>
-  <rect width="1400" height="780" fill="#0d1117"/>
-  <text x="40" y="52" fill="#e6edf3" font-size="30" font-weight="700" letter-spacing="3">VIGIL</text>
-  <text x="160" y="52" fill="#8b949e" font-size="18">a real-time guardian that lets an AI fail without the robot failing  |  QNX 8.0</text>
+  <rect width="1400" height="780" fill="#2c2f31"/>
+  <text x="40" y="54" fill="#e9ece9" font-size="32" font-weight="700">Vigil</text>
+  <text x="128" y="54" fill="#a3aaa5" font-size="18">an emergency-braking guardian for an AI driving stack, on QNX 8.0</text>
 
   <!-- untrusted zone -->
-  <rect x="40" y="90" width="380" height="250" rx="14" fill="none" stroke="#bc8cff" stroke-dasharray="6 6"/>
-  <text x="58" y="116" fill="#bc8cff" font-size="13" font-weight="600">UNTRUSTED  -  may crash, hang, lie or be late</text>
-  <rect x="70" y="135" width="320" height="180" rx="12" fill="#1f1830" stroke="#bc8cff"/>
-  <text x="90" y="168" fill="#e6edf3" font-size="20" font-weight="700">perceptiond</text>
-  <text x="90" y="192" fill="#c9d1d9" font-size="14">neural network 17-32-16-3 @ 20 Hz</text>
-  <text x="90" y="214" fill="#c9d1d9" font-size="14">clear / obstacle / closing  -&gt; speed</text>
-  <text x="90" y="244" fill="#8b949e" font-size="13">SCHED_RR priority 10</text>
-  <text x="90" y="266" fill="#8b949e" font-size="13">procmgr_ability(): spawn, fork, io, irq,</text>
-  <text x="90" y="284" fill="#8b949e" font-size="13">mem_phys, pathspace, setuid, priority</text>
-  <text x="90" y="302" fill="#8b949e" font-size="13">denied + locked</text>
+  <rect x="40" y="90" width="380" height="270" rx="10" fill="none" stroke="#c46aa6" stroke-dasharray="6 6"/>
+  <text x="58" y="116" fill="#d98cbf" font-size="14" font-weight="600">Untrusted: may crash, hang, lie or be late</text>
+  <rect x="62" y="132" width="336" height="210" rx="8" fill="#3a2f37" stroke="#c46aa6"/>
+  <text x="82" y="164" fill="#e9ece9" font-size="22" font-weight="700">perceptiond</text>
+  <text x="212" y="164" fill="#a3aaa5" font-size="14">the AI</text>
+  <text x="82" y="190" fill="#d7dbd7" font-size="14">neural network 17-32-16-3 at 20 Hz</text>
+  <text x="82" y="210" fill="#d7dbd7" font-size="14">clear / obstacle / closing, proposes a speed</text>
+  <text x="82" y="240" fill="#a3aaa5" font-size="13">SCHED_SPORADIC budget, set by vigild:</text>
+  <text x="82" y="258" fill="#a3aaa5" font-size="13">10 ms per 50 ms at priority 10, then priority 2</text>
+  <text x="82" y="284" fill="#a3aaa5" font-size="13">procmgr_ability(): spawn, fork, io, irq,</text>
+  <text x="82" y="302" fill="#a3aaa5" font-size="13">mem_phys, pathspace, setuid, priority</text>
+  <text x="82" y="320" fill="#a3aaa5" font-size="13">denied and locked</text>
 
   <!-- trusted core -->
-  <rect x="532" y="90" width="408" height="318" rx="14" fill="none" stroke="#3fb950" stroke-dasharray="6 6"/>
-  <text x="550" y="116" fill="#3fb950" font-size="13" font-weight="600">TRUSTED  -  small, deterministic, unit-tested</text>
-  <rect x="550" y="135" width="360" height="260" rx="12" fill="#12261a" stroke="#3fb950" stroke-width="2"/>
-  <text x="570" y="170" fill="#e6edf3" font-size="22" font-weight="700">vigild</text>
-  <text x="660" y="170" fill="#8b949e" font-size="14">SCHED_FIFO 60  |  1 kHz</text>
-  <text x="570" y="198" fill="#c9d1d9" font-size="14">Simplex decision module:</text>
-  <text x="570" y="220" fill="#c9d1d9" font-size="14">final = min( AI proposal (validated, fresh),</text>
-  <text x="626" y="240" fill="#c9d1d9" font-size="14">physics envelope (own sensor read),</text>
-  <text x="626" y="260" fill="#c9d1d9" font-size="14">state cap )</text>
-  <text x="570" y="290" fill="#8b949e" font-size="13">NOMINAL / DEGRADED / SAFE_STOP / RECOVERING</text>
-  <text x="570" y="312" fill="#8b949e" font-size="13">channel: _NTO_CHF_FIXED_PRIORITY | _DISCONNECT</text>
-  <text x="570" y="334" fill="#8b949e" font-size="13">launcher thread: posix_spawn, restart, SIGKILL hung AI</text>
-  <text x="570" y="356" fill="#8b949e" font-size="13">records jitter histogram + fault reaction time</text>
-  <text x="570" y="378" fill="#8b949e" font-size="13">/dev/name/local/vigil</text>
+  <rect x="532" y="90" width="408" height="318" rx="10" fill="none" stroke="#2fbf86" stroke-dasharray="6 6"/>
+  <text x="550" y="116" fill="#2fbf86" font-size="14" font-weight="600">Trusted: small, deterministic, unit-tested</text>
+  <rect x="550" y="132" width="372" height="264" rx="8" fill="#243a31" stroke="#2fbf86" stroke-width="2"/>
+  <text x="570" y="167" fill="#e9ece9" font-size="24" font-weight="700">vigild</text>
+  <text x="652" y="167" fill="#a3aaa5" font-size="14">the guardian, SCHED_FIFO 60, 1 kHz</text>
+  <text x="570" y="195" fill="#d7dbd7" font-size="14">final = min( AI proposal (validated, fresh),</text>
+  <text x="626" y="215" fill="#d7dbd7" font-size="14">braking envelope (own sensor read),</text>
+  <text x="626" y="235" fill="#d7dbd7" font-size="14">state cap )</text>
+  <text x="570" y="264" fill="#a3aaa5" font-size="13">NOMINAL / DEGRADED / SAFE_STOP / RECOVERING</text>
+  <text x="570" y="286" fill="#a3aaa5" font-size="13">channel: _NTO_CHF_FIXED_PRIORITY | _DISCONNECT</text>
+  <text x="570" y="308" fill="#a3aaa5" font-size="13">launcher: posix_spawn under the budget, restart, SIGKILL</text>
+  <text x="570" y="330" fill="#a3aaa5" font-size="13">budget watcher: SchedGet() / SchedSet(), 10 Hz</text>
+  <text x="570" y="352" fill="#a3aaa5" font-size="13">records loop jitter and fault-to-stop time</text>
+  <text x="570" y="374" fill="#a3aaa5" font-size="13">/dev/name/local/vigil</text>
 
   <!-- dashboard -->
-  <rect x="1040" y="110" width="320" height="120" rx="12" fill="#11233a" stroke="#58a6ff"/>
-  <text x="1060" y="145" fill="#e6edf3" font-size="20" font-weight="700">vigil-dash  :8080</text>
-  <text x="1060" y="170" fill="#c9d1d9" font-size="14">live dashboard + fault buttons</text>
-  <text x="1060" y="192" fill="#8b949e" font-size="13">priority 35  |  vigilctl = same, CLI</text>
-  <text x="1060" y="212" fill="#8b949e" font-size="13">MARK -&gt; measures fault-to-stop time</text>
+  <rect x="1040" y="110" width="320" height="120" rx="8" fill="#383c3e" stroke="#d7dbd7"/>
+  <text x="1060" y="145" fill="#e9ece9" font-size="20" font-weight="700">vigil-dash :8080</text>
+  <text x="1060" y="170" fill="#d7dbd7" font-size="14">live dashboard and fault buttons</text>
+  <text x="1060" y="192" fill="#a3aaa5" font-size="13">SCHED_RR 35; vigilctl does the same from a shell</text>
+  <text x="1060" y="212" fill="#a3aaa5" font-size="13">MARK: measures fault-to-stop time</text>
 
   <!-- resource managers -->
-  <rect x="70" y="470" width="330" height="130" rx="12" fill="#2a2111" stroke="#d29922"/>
-  <text x="90" y="503" fill="#e6edf3" font-size="20" font-weight="700">sonard</text>
-  <text x="180" y="503" fill="#8b949e" font-size="14">resource manager</text>
-  <text x="90" y="528" fill="#c9d1d9" font-size="14">/dev/vigil/sonar0   devctl() + cat</text>
-  <text x="90" y="552" fill="#8b949e" font-size="13">HC-SR04 echo edges as pulses, FIFO 55</text>
-  <text x="90" y="574" fill="#8b949e" font-size="13">or closed-loop world simulator</text>
+  <rect x="62" y="470" width="338" height="130" rx="8" fill="#3a3726" stroke="#efc300"/>
+  <text x="82" y="503" fill="#e9ece9" font-size="20" font-weight="700">sonard</text>
+  <text x="160" y="503" fill="#a3aaa5" font-size="14">resource manager</text>
+  <text x="82" y="528" fill="#d7dbd7" font-size="14">/dev/vigil/sonar0, devctl() and cat</text>
+  <text x="82" y="552" fill="#a3aaa5" font-size="13">HC-SR04 echo edges as pulses, FIFO 55,</text>
+  <text x="82" y="572" fill="#a3aaa5" font-size="13">or the closed-loop world simulator</text>
 
-  <rect x="980" y="470" width="380" height="130" rx="12" fill="#2a2111" stroke="#d29922"/>
-  <text x="1000" y="503" fill="#e6edf3" font-size="20" font-weight="700">motord</text>
-  <text x="1090" y="503" fill="#8b949e" font-size="14">resource manager</text>
-  <text x="1000" y="528" fill="#c9d1d9" font-size="14">/dev/vigil/motor0   devctl() + cat</text>
-  <text x="1000" y="552" fill="#8b949e" font-size="13">own watchdog thread (FIFO 62): no command</text>
-  <text x="1000" y="574" fill="#8b949e" font-size="13">for 50 ms -&gt; brake.  PI mutex.</text>
+  <rect x="980" y="470" width="380" height="130" rx="8" fill="#3a3726" stroke="#efc300"/>
+  <text x="1000" y="503" fill="#e9ece9" font-size="20" font-weight="700">motord</text>
+  <text x="1080" y="503" fill="#a3aaa5" font-size="14">resource manager</text>
+  <text x="1000" y="528" fill="#d7dbd7" font-size="14">/dev/vigil/motor0, devctl() and cat</text>
+  <text x="1000" y="552" fill="#a3aaa5" font-size="13">own watchdog thread (FIFO 62): no command</text>
+  <text x="1000" y="572" fill="#a3aaa5" font-size="13">for 50 ms, brake. Priority-inheriting mutex.</text>
 
-  <rect x="980" y="640" width="380" height="70" rx="12" fill="#161b22" stroke="#8b949e"/>
-  <text x="1000" y="670" fill="#e6edf3" font-size="16" font-weight="600">rpi_gpio resource manager  /dev/gpio</text>
-  <text x="1000" y="694" fill="#8b949e" font-size="13">DRV8833 PWM motor  |  HC-SR04  (Raspberry Pi 5)</text>
+  <rect x="980" y="640" width="380" height="70" rx="8" fill="#383c3e" stroke="#a3aaa5"/>
+  <text x="1000" y="670" fill="#e9ece9" font-size="16" font-weight="600">rpi_gpio resource manager, /dev/gpio</text>
+  <text x="1000" y="694" fill="#a3aaa5" font-size="13">DRV8833 PWM motor, HC-SR04 (Raspberry Pi 4/5)</text>
 
   <!-- kernel bar -->
-  <rect x="40" y="730" width="900" height="36" rx="8" fill="#161b22" stroke="#30363d"/>
-  <text x="60" y="754" fill="#c9d1d9" font-size="14">QNX 8.0 microkernel: message passing  |  pulses  |  priority inheritance  |  process isolation</text>
+  <rect x="40" y="730" width="900" height="36" rx="6" fill="#232628" stroke="#4a4f52"/>
+  <text x="60" y="754" fill="#d7dbd7" font-size="14">QNX 8.0 microkernel: message passing, pulses, priority inheritance, sporadic scheduling, process isolation</text>
 
   <!-- arrows -->
-  <path d="M390 200 L548 200" stroke="#c9d1d9" stroke-width="2" marker-end="url(#a)"/>
-  <text x="430" y="190" fill="#c9d1d9" font-size="12">MsgSend(PROPOSAL)</text>
-  <text x="430" y="222" fill="#8b949e" font-size="12">20 Hz; reply</text>
+  <path d="M398 200 L548 200" stroke="#d7dbd7" stroke-width="2" marker-end="url(#a)"/>
+  <text x="430" y="190" fill="#d7dbd7" font-size="12">MsgSend(PROPOSAL)</text>
+  <text x="430" y="222" fill="#a3aaa5" font-size="12">20 Hz, reply</text>
 
-  <path d="M548 300 L392 300" stroke="#f85149" stroke-width="2" marker-end="url(#r)"/>
-  <text x="430" y="292" fill="#f85149" font-size="12">spawn/kill</text>
+  <path d="M548 300 L400 300" stroke="#e5485e" stroke-width="2" marker-end="url(#r)"/>
+  <text x="428" y="292" fill="#e5485e" font-size="12">spawn, budget, kill</text>
 
-  <path d="M640 728 L640 396" stroke="#f85149" stroke-width="2" marker-end="url(#r)"/>
-  <text x="630" y="500" fill="#f85149" font-size="12" text-anchor="end">_PULSE_CODE_DISCONNECT</text>
-  <text x="630" y="516" fill="#f85149" font-size="12" text-anchor="end">"the AI process is gone"</text>
-  <path d="M820 728 L820 396" stroke="#3fb950" stroke-width="2" marker-end="url(#g)"/>
-  <text x="830" y="500" fill="#3fb950" font-size="12">timer pulse 1 kHz</text>
+  <path d="M640 728 L640 398" stroke="#e5485e" stroke-width="2" marker-end="url(#r)"/>
+  <text x="630" y="500" fill="#e5485e" font-size="12" text-anchor="end">_PULSE_CODE_DISCONNECT</text>
+  <text x="630" y="516" fill="#e5485e" font-size="12" text-anchor="end">"the AI process is gone"</text>
+  <path d="M820 728 L820 398" stroke="#2fbf86" stroke-width="2" marker-end="url(#g)"/>
+  <text x="830" y="500" fill="#2fbf86" font-size="12">timer pulse 1 kHz</text>
 
-  <path d="M570 398 L380 468" stroke="#c9d1d9" stroke-width="2" marker-end="url(#a)"/>
-  <text x="228" y="418" fill="#c9d1d9" font-size="12">devctl GET @1 kHz</text>
-  <text x="228" y="434" fill="#8b949e" font-size="12">independent of the AI</text>
-  <path d="M200 317 L200 468" stroke="#c9d1d9" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#a)"/>
-  <text x="208" y="364" fill="#8b949e" font-size="12">devctl GET @20 Hz</text>
+  <path d="M570 398 L382 468" stroke="#d7dbd7" stroke-width="2" marker-end="url(#a)"/>
+  <text x="228" y="418" fill="#d7dbd7" font-size="12">devctl GET at 1 kHz</text>
+  <text x="228" y="434" fill="#a3aaa5" font-size="12">independent of the AI</text>
+  <path d="M200 344 L200 468" stroke="#d7dbd7" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#a)"/>
+  <text x="208" y="384" fill="#a3aaa5" font-size="12">devctl GET at 20 Hz</text>
 
-  <path d="M880 398 L1060 468" stroke="#3fb950" stroke-width="2.5" marker-end="url(#g)"/>
-  <text x="1075" y="440" fill="#3fb950" font-size="12">devctl SET speed / brake</text>
-  <text x="1075" y="456" fill="#8b949e" font-size="12">runs at vigild's priority</text>
+  <path d="M880 398 L1060 468" stroke="#2fbf86" stroke-width="2.5" marker-end="url(#g)"/>
+  <text x="1075" y="440" fill="#2fbf86" font-size="12">devctl SET speed / brake</text>
+  <text x="1075" y="456" fill="#a3aaa5" font-size="12">runs at vigild's priority</text>
 
-  <path d="M1170 602 L1170 638" stroke="#c9d1d9" stroke-width="2" marker-end="url(#a)"/>
-  <text x="1180" y="626" fill="#8b949e" font-size="12">MsgSend, priority inherited</text>
-  <path d="M400 580 C 600 700, 820 700, 978 680" fill="none" stroke="#c9d1d9" stroke-width="1.5" stroke-dasharray="4 4" marker-start="url(#a)"/>
-  <text x="420" y="660" fill="#8b949e" font-size="12">echo edges as pulses</text>
+  <path d="M1170 602 L1170 638" stroke="#d7dbd7" stroke-width="2" marker-end="url(#a)"/>
+  <text x="1180" y="626" fill="#a3aaa5" font-size="12">MsgSend, priority inherited</text>
+  <path d="M402 580 C 600 700, 820 700, 978 680" fill="none" stroke="#d7dbd7" stroke-width="1.5" stroke-dasharray="4 4" marker-start="url(#a)"/>
+  <text x="420" y="660" fill="#a3aaa5" font-size="12">echo edges as pulses</text>
 
-  <path d="M1040 180 L912 180" stroke="#58a6ff" stroke-width="1.5" marker-end="url(#a)"/>
-  <text x="926" y="170" fill="#58a6ff" font-size="12">STATUS / MARK</text>
-  <path d="M1100 108 C 900 40, 500 40, 330 133" fill="none" stroke="#58a6ff" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#a)"/>
-  <text x="600" y="78" fill="#58a6ff" font-size="12">fault injection: crash / hang / garbage / slow / blind</text>
+  <path d="M1040 180 L924 180" stroke="#d7dbd7" stroke-width="1.5" marker-end="url(#a)"/>
+  <text x="936" y="170" fill="#d7dbd7" font-size="12">STATUS / MARK</text>
+  <path d="M1100 108 C 1000 66, 450 66, 330 128" fill="none" stroke="#efc300" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#y)"/>
+  <text x="720" y="58" fill="#efc300" font-size="12">fault injection: crash / kill / hang / escape budget / slow / garbage / blind</text>
 </svg>

@@ -2,6 +2,10 @@
 
 **Let the AI drive. When it fails, the guardian brakes. Built on QNX 8.0.**
 
+**Demo video (5 min, recorded live on the QNX 8.0 target):** https://youtu.be/wqZlKS38Dws
+
+[![Vigil demo: a crash injected into the AI, motor stopped in 4.37 ms](https://img.youtube.com/vi/wqZlKS38Dws/maxresdefault.jpg)](https://youtu.be/wqZlKS38Dws)
+
 Vigil puts a neural network in charge of a vehicle's speed and *assumes the network will fail*. A small, deterministic supervisor checks every decision at 1 kHz against an independent range sensor and the physics of braking, the way automatic emergency braking (AEB) backs up a driver. It learns that the AI process died **from the microkernel itself, in the same control tick**, and brings the vehicle to a safe stop. It holds the AI to a **CPU budget** enforced by the kernel, so a runaway model cannot starve anything else. Then it restarts the AI and eases back into motion.
 
 The demonstration vehicle is a small wheeled platform: a closed-loop simulator, or a Raspberry Pi robot. The architecture is the one automotive safety standards call for when an unverified machine-learning component sits in a control path: a *doer* that may fail and a *checker* that may not.
