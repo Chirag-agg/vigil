@@ -39,7 +39,7 @@ stateDiagram-v2
 
 Speed increases are rate-limited (0.8/s). Decreases are never delayed.
 
-## 3. Crash detection: why it takes microseconds, not a timeout
+## 3. Crash detection: milliseconds, not a timeout
 
 ```mermaid
 sequenceDiagram
@@ -58,6 +58,8 @@ sequenceDiagram
 ```
 
 vigild's channel has `_NTO_CHF_DISCONNECT`. When the last connection from a client process goes away, for any reason, including SIGKILL, the kernel queues a disconnect pulse on that channel. vigild doesn't poll and doesn't wait for a heartbeat timeout. The deadline monitor exists only for failures where the process is still alive (hang, starvation, slowness).
+
+Measured on QNX 8.0 in KVM, a crash is stopped 4.34 ms after injection (median of 19 runs, worst 5.43 ms) and a kill -9 5.62 ms after (median of 20, worst 6.74 ms). Most of that is the kernel tearing the process down before it queues the pulse. From the pulse to the motor's acknowledgement takes 9–137 µs. A heartbeat scheme would instead wait for a timeout of at least one missed period.
 
 Reaction time is measured end to end. The tool that injects the fault first sends `VIGIL_MSG_MARK` carrying a `CLOCK_MONOTONIC` timestamp; vigild reports *detect* (first override) and *reaction* (motord's reply to the stop command) relative to that mark.
 

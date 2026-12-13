@@ -103,9 +103,9 @@ Trained with plain numpy on 240 k windows from the world model, validated on 60 
 |---|---|
 | vigild 1 kHz loop period jitter, avg / max, idle (120 s, 119,987 ticks, 7 overruns) | `28.5 µs / 9.3 ms` |
 | … with a CPU hog on every core at priority 15 (120 s, 119,758 ticks, 102 overruns) | `10.1 µs / 4.5 ms` |
-| Crash (SIGSEGV) → motor stop acknowledged, median / max (9 runs) | `4.41 ms / 4.86 ms` |
-| Kill -9 → motor stop acknowledged, median / max (10 runs) | `5.70 ms / 5.95 ms` |
-| … of which: kernel disconnect pulse → motor acknowledged | `10–61 µs` |
+| Crash (SIGSEGV) → motor stop acknowledged, median / max (19 runs, 2 sessions) | `4.34 ms / 5.43 ms` |
+| Kill -9 → motor stop acknowledged, median / max (20 runs, 2 sessions) | `5.62 ms / 6.74 ms` |
+| … of which: kernel disconnect pulse → motor acknowledged | `9–137 µs` |
 | Hang / too slow / garbage output → motor limited (deadline-bound by design) | `94 / 85 / 86 ms` |
 | Perception (17→32→16→3 MLP) inference | `4 µs` |
 
@@ -120,7 +120,7 @@ Trained with plain numpy on 240 k windows from the world model, validated on 60 
 
 A hung AI can take at most its budget; one that escapes its budget is put back within vigild's 100 ms check interval.
 
-Almost all of the crash/kill time is the kernel tearing down the dead process before it delivers `_PULSE_CODE_DISCONNECT`; once the pulse arrives, the motor stop is acknowledged within tens of microseconds. Under the CPU hog the AI is starved (as intended), Vigil drops to SAFE_STOP, kills and restarts it, and the supervisor's loop keeps its rate.
+Crash and kill times run from the moment `vigilctl` injects the fault to the moment `motord` acknowledges the stop, so they include the kernel tearing down the dead process before it delivers `_PULSE_CODE_DISCONNECT`. That teardown is almost all of the 3–7 ms. Once the pulse arrives, the motor stop is acknowledged within 9–137 µs. A SIGKILL is not faster than a SIGSEGV: both wait for the same teardown. These are QNX-in-KVM numbers on a cloud instance with nested virtualization; Vigil has not been timed on bare-metal hardware. Raw data: [`measure_hog_faults.log`](results/kvm/qnx/measure_hog_faults.log) and [`faults_2026-12-13.log`](results/kvm/qnx/faults_2026-12-13.log). Under the CPU hog the AI is starved (as intended), Vigil drops to SAFE_STOP, kills and restarts it, and the supervisor's loop keeps its rate.
 
 **rtbench, QNX 8.0 vs Linux 6.8, same VM, same load** (`SCHED_FIFO 60`, 1 ms period, 60 s each; Linux in its default `voluntary` and in `preempt=full` mode)
 

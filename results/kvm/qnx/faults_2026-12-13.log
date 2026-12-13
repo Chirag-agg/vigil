@@ -1,0 +1,49 @@
+# 2026-12-13, QNX 8.0.0 x86_64 quick-start image in KVM on AWS c7i-flex.large (same setup as measure_*.log).
+# 10 x 'vigilctl fault crash' then 10 x 'vigilctl kill', 5 s apart. Times are from fault injection by vigilctl
+# to motord acknowledging the stop (vigild.log).
+
+## Run 1: a second QEMU guest (1 GB) running on the same host
+fault 'crash': detected in 5024.0 us, motor stopped/limited in 5045.4 us
+fault 'crash': detected in 4378.0 us, motor stopped/limited in 4389.7 us
+fault 'crash': detected in 5111.9 us, motor stopped/limited in 5122.2 us
+fault 'crash': detected in 4003.9 us, motor stopped/limited in 4025.4 us
+fault 'crash': detected in 4843.0 us, motor stopped/limited in 4898.9 us
+fault 'crash': detected in 4427.1 us, motor stopped/limited in 4437.2 us
+fault 'crash': detected in 3596.8 us, motor stopped/limited in 3680.0 us
+fault 'crash': detected in 4681.5 us, motor stopped/limited in 4714.3 us
+fault 'crash': detected in 4285.1 us, motor stopped/limited in 4296.3 us
+fault 'crash': detected in 5053.1 us, motor stopped/limited in 5063.2 us
+fault 'kill': detected in 5385.2 us, motor stopped/limited in 5396.0 us
+fault 'kill': detected in 3359.6 us, motor stopped/limited in 3392.1 us
+fault 'kill': detected in 4944.0 us, motor stopped/limited in 4955.6 us
+fault 'kill': detected in 3257.7 us, motor stopped/limited in 3267.3 us
+fault 'kill': detected in 6079.5 us, motor stopped/limited in 6100.6 us
+fault 'kill': detected in 3009.3 us, motor stopped/limited in 3065.3 us
+fault 'kill': detected in 5589.2 us, motor stopped/limited in 5621.1 us
+fault 'kill': detected in 4018.8 us, motor stopped/limited in 4048.7 us
+fault 'kill': detected in 5325.1 us, motor stopped/limited in 5357.0 us
+fault 'kill': detected in 3024.7 us, motor stopped/limited in 3035.0 us
+state      NOMINAL     reason none             guardian engaged
+
+## Run 2: second guest paused (SIGSTOP); one guest on the host, as in measure_hog_faults.log. Used in the README.
+fault 'crash': detected in 5424.0 us, motor stopped/limited in 5433.4 us
+fault 'crash': detected in 4178.7 us, motor stopped/limited in 4211.4 us
+fault 'crash': detected in 4153.0 us, motor stopped/limited in 4184.3 us
+fault 'crash': detected in 4740.5 us, motor stopped/limited in 4751.6 us
+fault 'crash': detected in 4228.9 us, motor stopped/limited in 4241.0 us
+fault 'crash': detected in 4082.3 us, motor stopped/limited in 4113.7 us
+fault 'crash': detected in 3470.7 us, motor stopped/limited in 3500.5 us
+fault 'crash': detected in 4650.7 us, motor stopped/limited in 4661.5 us
+fault 'crash': detected in 4276.4 us, motor stopped/limited in 4311.1 us
+fault 'crash': detected in 4714.8 us, motor stopped/limited in 4726.2 us
+fault 'kill': detected in 6600.9 us, motor stopped/limited in 6737.6 us
+fault 'kill': detected in 5786.9 us, motor stopped/limited in 5796.8 us
+fault 'kill': detected in 5110.5 us, motor stopped/limited in 5141.7 us
+fault 'kill': detected in 3151.4 us, motor stopped/limited in 3161.5 us
+fault 'kill': detected in 5680.7 us, motor stopped/limited in 5713.8 us
+fault 'kill': detected in 5351.1 us, motor stopped/limited in 5361.3 us
+fault 'kill': detected in 5447.5 us, motor stopped/limited in 5551.2 us
+fault 'kill': detected in 2828.0 us, motor stopped/limited in 2838.2 us
+fault 'kill': detected in 5516.9 us, motor stopped/limited in 5527.6 us
+fault 'kill': detected in 3561.4 us, motor stopped/limited in 3572.0 us
+state      NOMINAL     reason none             guardian engaged
