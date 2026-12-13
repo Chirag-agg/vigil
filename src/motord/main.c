@@ -27,6 +27,7 @@
 #include <sys/iofunc.h>   /* before dispatch.h: makes RESMGR_OCB_T an iofunc_ocb_t */
 #include <sys/dispatch.h>
 #include <sys/neutrino.h>
+#include <secpol/secpol.h>
 #include "vigil/qnx_util.h"
 #include "backend.h"
 
@@ -219,9 +220,11 @@ int main(int argc, char **argv)
     g_io_funcs.read = io_read;
     iofunc_attr_init(&g_attr, S_IFCHR | 0666, NULL, NULL);
 
-    if (resmgr_attach(dpp, &rattr, VIGIL_MOTOR_PATH, _FTYPE_ANY, 0,
-                      &g_connect_funcs, &g_io_funcs, &g_attr) == -1) {
-        vigil_log("resmgr_attach(%s): %s (run as root)", VIGIL_MOTOR_PATH, strerror(errno));
+    /* With a security policy, its mount_point rules set this node's owner and mode;
+     * without one, this is exactly resmgr_attach(). */
+    if (secpol_resmgr_attach(NULL, dpp, &rattr, VIGIL_MOTOR_PATH, _FTYPE_ANY, 0,
+                             &g_connect_funcs, &g_io_funcs, &g_attr, NULL) == -1) {
+        vigil_log("secpol_resmgr_attach(%s): %s (run as root)", VIGIL_MOTOR_PATH, strerror(errno));
         return 1;
     }
 

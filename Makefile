@@ -92,10 +92,10 @@ $(OUT)/vigil-dash: $(OUT)/src/vigil-dash/main.o $(CORE_OBJ)
 
 $(OUT)/motord: $(OUT)/src/motord/main.o $(OUT)/src/motord/backend_sim.o \
                $(OUT)/src/motord/backend_rpi.o $(CORE_OBJ) $(RPI_GPIO_LIB)
-	$(CC) -o $@ $(filter %.o,$^) $(HWLIBS) $(LDLIBS)
+	$(CC) -o $@ $(filter %.o,$^) $(HWLIBS) $(LDLIBS) -lsecpol
 
 $(OUT)/sonard: $(OUT)/src/sonard/main.o $(CORE_OBJ) $(RPI_GPIO_LIB)
-	$(CC) -o $@ $(filter %.o,$^) $(HWLIBS) $(LDLIBS)
+	$(CC) -o $@ $(filter %.o,$^) $(HWLIBS) $(LDLIBS) -lsecpol
 
 $(OUT)/rtbench: $(OUT)/src/rtbench/rtbench.o
 	$(CC) -o $@ $^ $(LDLIBS)

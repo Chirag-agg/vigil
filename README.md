@@ -50,7 +50,7 @@ Vigil is not certified, and it runs on the general-purpose QNX SDP 8.0, not QNX 
 |---|---|---|
 | `perceptiond` | **The AI.** A 17→32→16→3 neural network classifies the last 0.8 s of range readings plus the vehicle's own speed as *clear / obstacle / closing* (a pedestrian walking toward the vehicle) and proposes a speed. Untrusted. | `MsgSend()` proposals at 20 Hz; runs under a SCHED_SPORADIC CPU budget set by vigild; fixed-priority channel; locks itself out of 8 abilities with `procmgr_ability()` |
 | `vigild` | **The guardian.** Validates every proposal (finite, in range, fresh, sequenced), reads the sensor *itself*, and computes `final = min(AI, physics envelope, state cap)`. State machine: NOMINAL → DEGRADED → SAFE_STOP → RECOVERING. Spawns the AI under a CPU budget, restarts it, and if needed kills it. Re-imposes the budget if the AI changes its own scheduling. | One SCHED_FIFO 60 thread, one channel, one `MsgReceive()` loop; 1 kHz timer **pulse**; `_NTO_CHF_DISCONNECT` → instant `_PULSE_CODE_DISCONNECT` when the AI dies; `_NTO_CHF_FIXED_PRIORITY` so the AI's messages can't lower its priority; `posix_spawnattr_setschedpolicy(SCHED_SPORADIC)`, `SchedGet()` / `SchedSet()` on the AI's threads |
-| `motord` | The drive motor as a **resource manager**: `/dev/vigil/motor0`. Has its *own* watchdog: no command for 50 ms → brake. | `resmgr_attach()`, `devctl()`, `cat /dev/vigil/motor0`; FIFO 62 watchdog thread; priority-inheriting mutex |
+| `motord` | The drive motor as a **resource manager**: `/dev/vigil/motor0`. Has its *own* watchdog: no command for 50 ms → brake. | `secpol_resmgr_attach()` (a security policy can set its owner and mode), `devctl()`, `cat /dev/vigil/motor0`; FIFO 62 watchdog thread; priority-inheriting mutex |
 | `sonard` | The forward range sensor as a **resource manager**: `/dev/vigil/sonar0`. HC-SR04 on a Pi, or a closed-loop world simulator. | Echo edges arrive as **pulses** and are timestamped by a FIFO 55 thread (1 ms of latency = 17 cm of error) |
 | `vigil-dash` | Live web dashboard on the target, with buttons that break the AI. | Talks to everything with `MsgSend()` / `devctl()` like any other client |
 | `vigilctl` | The same, from the shell: status, fault injection, CPU hog, A/B bypass. | |
@@ -151,7 +151,7 @@ Every QNX-specific mechanism, and where to find it:
 | **SCHED_SPORADIC CPU budget** imposed at spawn (`posix_spawnattr_setschedpolicy`), observed with `SchedGet()`, restored with `SchedSet()` | `src/vigild/main.c`: `launcher_thread()`, `watch_ai_sched()` |
 | Kernel **disconnect pulses** for instant crash detection | `src/vigild/main.c`: `handle_pulse()` |
 | Timer → **pulse** delivery (`timer_create` + `SIGEV_PULSE_INIT`) | `src/common/qnx_util.c`: `vigil_pulse_timer()` |
-| **Resource managers** (`iofunc`/`dispatch`/`resmgr_attach`, `devctl`, `read`) | `src/motord/main.c`, `src/sonard/main.c`: `io_devctl()`, `io_read()` |
+| **Resource managers** (`iofunc`/`dispatch`/`secpol_resmgr_attach`, `devctl`, `read`) | `src/motord/main.c`, `src/sonard/main.c`: `io_devctl()`, `io_read()` |
 | Custom `devctl` commands (`__DIOT`/`__DIOF`) | `include/vigil/qnx_util.h` |
 | Client-driven priority inheritance across the whole message chain (vigild → motord → rpi_gpio) | `src/motord/backend_rpi.c` header comment |
 | Priority-inheriting mutexes (`PTHREAD_PRIO_INHERIT`) | `src/motord/main.c`, `src/sonard/main.c`: `main()` |
